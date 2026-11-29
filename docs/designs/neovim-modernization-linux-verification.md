@@ -59,12 +59,13 @@ El perfil de Windows rechazó también `markdown_inline.so`. Si los parsers incl
 
 ### Ejecutar la aceptación en PowerShell
 
-Si el perfil ya arranca, continúa desde la carpeta donde clonaste el repositorio en la misma sesión de PowerShell. Para repetir el arranque con un perfil limpio, usa los [requisitos del README](../../README.md#requirements) y el bloque siguiente. Guarda el commit y el hash del lockfile con los resultados.
+Si el perfil ya arranca, continúa desde la carpeta donde clonaste el repositorio en la misma sesión de PowerShell. Para repetir el arranque con un perfil limpio, usa los [requisitos del README](../../README.md#requirements) y el bloque siguiente. Selecciona `develop` en `$branch` para verificar un candidato antes de integrarlo en `main`. Guarda el commit y el hash del lockfile con los resultados.
 
 ```powershell
-$env:NVIM_APPNAME = 'nvim-egm'
+$branch = 'main'
+$env:NVIM_APPNAME = 'nvim-egm-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 $cfg = nvim --headless -u NONE -i NONE -c 'lua io.write(vim.fn.stdpath([[config]]))' -c 'qa!'
-git clone --branch develop https://github.com/AC-Santiago/nvim.git $cfg
+git clone --branch $branch https://github.com/AC-Santiago/nvim.git $cfg
 Set-Location $cfg
 git rev-parse HEAD
 Get-FileHash .\lazy-lock.json -Algorithm SHA256
@@ -79,8 +80,17 @@ python -m pip --version
 ```
 
 1. Abre, guarda y ejecuta `:terminal` antes de instalar herramientas. Comprueba `:PythonPath` con y sin un entorno virtual.
-2. Prepara el [Typstyle x64 oficial](../README_LANGUAGE_SYSTEM.md#ejecutables-externos-y-typstyle-en-windows). Ejecuta `:TSInstall python typst` si faltan esos parsers y después `:LanguageToolsInstall`. Comprueba en `:Mason` que se instalaron Lua LS, Markdown Oxide, Pyrefly, Ruff y Tinymist. Para un fallo, consulta `:MasonLog` y repite el comando después de corregirlo.
-3. Cuando terminen las instalaciones, cierra Neovim y ejecuta el smoke en la misma sesión de PowerShell. El smoke comprueba primero los cinco parsers y enumera todos los fallos de carga antes de probar los LSP. Registra el código de salida y cualquier fallo. Los casos de recibos y rutas se detallan en el plan de verificación.
+2. Prepara el [Typstyle x64 oficial](../README_LANGUAGE_SYSTEM.md#ejecutables-externos-y-typstyle-en-windows) y reinicia Neovim con la ruta absoluta configurada. Ejecuta `:TSInstall python typst` si faltan esos parsers y después `:LanguageToolsInstall`. Comprueba en `:Mason` que se instalaron Lua LS, Markdown Oxide, Pyrefly, Ruff y Tinymist. Para un fallo, consulta `:MasonLog` y repite el comando después de corregirlo.
+3. Abre un archivo `.typ` y comprueba en `:ConformInfo` que el formateador `typstyle` está disponible con la ruta configurada. Cierra Neovim y, en la misma sesión de PowerShell, registra el nombre del ejecutable, su SHA-256, la versión y el código de salida. Ajusta `$typstyle` a la misma ruta que configuraste en Neovim.
+
+```powershell
+$typstyle = 'C:\Herramientas\Typstyle\typstyle-x86_64-pc-windows-msvc.exe'
+Get-FileHash -LiteralPath $typstyle -Algorithm SHA256 -ErrorAction Stop | Format-List Path, Hash
+& $typstyle --version
+$LASTEXITCODE
+```
+
+4. Ejecuta el smoke para comprobar los cinco parsers, los LSP y el formato de Typst sin respaldo del LSP. Registra el código de salida y cualquier fallo. Un resultado `0` confirma que Typstyle produjo `#let x = 1` a partir de `#let x=1` y que el segundo formateo conservó el resultado.
 
 ```powershell
 nvim --headless -i NONE -n -c "luafile tests/neovim_language_smoke.lua"

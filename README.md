@@ -68,14 +68,14 @@ uv tool install marimo
 ## Installation
 
 ```bash
-git clone --branch develop https://github.com/AC-Santiago/nvim.git ~/.config/nvim
+git clone --branch main https://github.com/AC-Santiago/nvim.git ~/.config/nvim
 nvim  # Lazy will auto-install plugins on first run
 ```
 
 On native Windows, run this from PowerShell with Git and Neovim on PATH.
 
 ```powershell
-git clone --branch develop https://github.com/AC-Santiago/nvim.git (Join-Path $env:LOCALAPPDATA 'nvim')
+git clone --branch main https://github.com/AC-Santiago/nvim.git (Join-Path $env:LOCALAPPDATA 'nvim')
 nvim
 ```
 
