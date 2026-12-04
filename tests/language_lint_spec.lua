@@ -83,7 +83,7 @@ local function diagnostic()
 end
 local function launch()
     adapter.try_lint()
-    return assert(table.remove(requests, 1), "Ready Ruff did not run")
+    return assert(table.remove(requests, 1), "Ready linter did not run")
 end
 
 ready = true
@@ -150,6 +150,71 @@ require("configs.languages").python = false
 adapter.refresh()
 adapter.try_lint()
 assert(#requests == 0 and #messages == 10, "Disabled Ruff was dispatched")
+
+local webfile = root .. "/src/test & lint.js"
+vim.fn.writefile({ "{}" }, root .. "/package.json")
+vim.fn.writefile({ "const unused = 1;" }, webfile)
+vim.api.nvim_buf_set_name(buffer, webfile)
+vim.api.nvim_buf_set_lines(buffer, 0, -1, false, { "const unused = 1;" })
+vim.bo[buffer].filetype = "javascript"
+vim.bo[buffer].modified = false
+require("configs.languages").javascript = true
+local node, entry = "C:/Trusted Tools/Node/node.exe", "C:/Trusted Tools/Web & tools/oxlint.js"
+local selected_entry = entry
+require("utils.language_tools").command = function(record, cwd)
+    assert(record.id == "oxlint" and cwd == vim.fs.normalize(root))
+    return node, nil, nil, selected_entry
+end
+vim.system = function(argv, opts, callback)
+    local expected = { node }
+    if selected_entry then
+        expected[#expected + 1] = selected_entry
+    end
+    vim.list_extend(expected, { "--format", "json", "--quiet", webfile })
+    assert(vim.deep_equal(argv, expected), vim.inspect(argv))
+    assert(opts.cwd == vim.fs.normalize(root) and not opts.stdin)
+    requests[#requests + 1] = callback
+end
+ns = lint.get_namespace("oxlint")
+adapter.refresh()
+local web_issue = [=[{"diagnostics":[{"code":"eslint(no-unused-vars)","message":"Unused variable","severity":"error","labels":[{"span":{"line":1,"column":7,"length":6}}]}]}]=]
+local empty = '{"diagnostics":[]}'
+pending = launch()
+pending({ code = 1, signal = 0, stdout = web_issue })
+assert(not diagnostic(), "Oxlint result was applied outside the main loop")
+flush()
+assert(diagnostic().code == "eslint(no-unused-vars)" and diagnostic().col == 6)
+
+local warnings = #messages
+for _, invalid in ipairs({
+    { "", 1 },
+    { "{", 1 },
+    { '{"diagnostics":{}}', 0 },
+    { '{"diagnostics":[{"code":"x","message":"x","severity":"error","labels":[{}]}]}', 1 },
+    { web_issue, 0 },
+    { empty, 1 },
+    { empty, 2 },
+    { empty, 0, 15 },
+}) do
+    complete(launch(), invalid[1], invalid[2], invalid[3])
+    assert(diagnostic().code == "eslint(no-unused-vars)")
+end
+assert(#messages == warnings + 8)
+
+older, newer = launch(), launch()
+complete(newer, empty, 0)
+complete(older, "{")
+assert(not diagnostic() and #messages == warnings + 8)
+pending = launch()
+vim.api.nvim_buf_set_lines(buffer, 0, -1, false, { "const moved = 1;" })
+adapter.try_lint()
+assert(#requests == 0, "Oxlint ran for unsaved changes")
+complete(pending, web_issue)
+assert(not diagnostic(), "Oxlint applied an old result")
+vim.bo[buffer].modified = false
+selected_entry = nil
+complete(launch(), web_issue)
+assert(diagnostic().code == "eslint(no-unused-vars)", "Native Oxlint invocation failed")
 
 vim.fn.delete(root, "rf")
 print("language lint tests passed")

@@ -51,6 +51,40 @@ assert(vim.uv.fs_chmod(workspace .. "/" .. command, 493))
 vim.env.PATH = workspace .. ":" .. vim.env.PATH
 configured.root_dir(buffer, function() error("workspace executable was accepted") end)
 
+local tools = require("utils.language_tools")
+local original_resolve, original_command = tools.resolve, tools.command
+local node = "C:/Trusted Tools/Node/node.exe"
+local lsp_entries = {
+    html = "C:/Trusted Tools/Web & tools/html.cjs",
+    cssls = "C:/Trusted Tools/Web & tools/css.cjs",
+    vtsls = "C:/Trusted Tools/Web & tools/ts.cjs",
+}
+local records = {}
+for id in pairs(lsp_entries) do
+    vim.lsp.config(id, { cmd = { id, "--stdio" }, root_markers = { "project.marker" } })
+    records[#records + 1] = { id = id, role = "lsp", enabled = true, filetype = id, options = {} }
+end
+registry.inventory = function() return records end
+tools.resolve = function(record)
+    return node, nil, nil, lsp_entries[record.id]
+end
+local changed_entry
+tools.command = function(record, selected_workspace)
+    assert(selected_workspace == workspace)
+    return node, nil, nil, changed_entry or lsp_entries[record.id]
+end
+adapter.refresh()
+for id, entry in pairs(lsp_entries) do
+    local server = vim.lsp.config[id]
+    assert(vim.deep_equal(server.cmd, { node, entry, "--stdio" }), vim.inspect(server.cmd))
+    accepted = nil
+    server.root_dir(buffer, function(found) accepted = found end)
+    assert(accepted == workspace)
+end
+changed_entry = "C:/Trusted Tools/Web & tools/different.cjs"
+vim.lsp.config.vtsls.root_dir(buffer, function() error("changed Node entry was accepted") end)
+tools.resolve, tools.command = original_resolve, original_command
+
 vim.env.PATH = trusted .. ":" .. inherited_path
 assert(vim.uv.fs_symlink(path, trusted .. "/lua-language-server"))
 registry.inventory = inventory
