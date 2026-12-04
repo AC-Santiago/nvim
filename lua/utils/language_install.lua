@@ -9,7 +9,13 @@ function M.report_key(record)
     return ("%s (%s/%s)"):format(record.id, record.profile, record.role)
 end
 
-local function requests_for(workspace)
+local function command(record, workspace, web_workspace)
+    local web = vim.fn.has("win32") == 1 and tools.windows_web[record.id]
+    local path, message, status = tools.command(record, web and web_workspace or workspace)
+    return path, message, status, web and status == "external"
+end
+
+local function requests_for(workspace, web_workspace)
     local requests, report = {}, {}
     local records = registry.inventory()
     for _, record in ipairs(records) do
@@ -23,14 +29,14 @@ local function requests_for(workspace)
     end
     for _, record in ipairs(records) do
         if record.enabled then
-            local path, message, status = tools.command(record, workspace)
+            local path, message, status, web_external = command(record, workspace, web_workspace)
             if not path then
                 if status == "missing" and record.package and record.install ~= false then
                     local request = requests[record.package] or {}
                     request[#request + 1] = record
                     requests[record.package] = request
                 else
-                    local external = not record.package or record.install == false
+                    local external = web_external or not record.package or record.install == false
                     report[M.report_key(record)] = { status = external and "external" or "unavailable", message = message }
                 end
             end
@@ -48,7 +54,7 @@ local function failure_message(detail)
     return message .. retry
 end
 
-local function install_package(mason, name, records, workspace, finish)
+local function install_package(mason, name, records, workspace, web_workspace, finish)
     local ok, package = pcall(mason.get_package, name)
     if not ok then
         finish("unsupported", ("Mason package unavailable: %s"):format(name))
@@ -74,9 +80,9 @@ local function install_package(mason, name, records, workspace, finish)
             return
         end
         for _, record in ipairs(records) do
-            local path, message = tools.command(record, workspace)
+            local path, message, _, web_external = command(record, workspace, web_workspace)
             if not path then
-                finish("unavailable", message)
+                finish(web_external and "external" or "unavailable", message)
                 return
             end
         end
@@ -87,11 +93,11 @@ local function install_package(mason, name, records, workspace, finish)
     end
 end
 
-function M.run(workspace, complete)
+function M.run(workspace, complete, web_workspace)
     if running then
         return false
     end
-    local requests, report = requests_for(workspace)
+    local requests, report = requests_for(workspace, web_workspace)
     running = true
     local remaining = vim.tbl_count(requests)
     local function finish()
@@ -118,7 +124,8 @@ function M.run(workspace, complete)
                 end
             end
             if success then
-                local ok, failure = pcall(install_package, require("mason-registry"), name, records, workspace, package_finished)
+                local ok, failure =
+                    pcall(install_package, require("mason-registry"), name, records, workspace, web_workspace, package_finished)
                 if not ok then
                     package_finished("failed", failure_message(failure))
                 end

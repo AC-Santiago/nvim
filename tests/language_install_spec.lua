@@ -1,6 +1,7 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 local registry = require("utils.language_registry")
 local tools = require("utils.language_tools")
+local actual_inventory = registry.inventory
 local kinds = {
     { id = "ruff", role = "lint", bin = "ruff", enabled = true, package = "ruff" },
     { id = "ruff", role = "lsp", bin = "ruff", enabled = true, package = "ruff" },
@@ -68,4 +69,77 @@ found.ruff, supported, result = false, false, nil
 assert(installer.run("/", function(report) result = report end))
 wait_for(function() return result ~= nil end)
 assert(attempts == 2 and result.ruff.status == "unsupported")
+
+local original_has = vim.fn.has
+vim.fn.has = function(name)
+    return name == "win32" and 1 or original_has(name)
+end
+local languages = require("configs.languages")
+languages.html, languages.css, languages.javascript = true, true, true
+languages.windows_web_entries = { prettier = "C:/Tools/Web/prettier.cjs" }
+local function prettier_records()
+    local records = vim.tbl_filter(function(record)
+        return record.enabled and record.id == "prettier"
+    end, actual_inventory())
+    assert(#records > 2)
+    return records
+end
+for _, record in ipairs(prettier_records()) do
+    assert(record.node_entry == languages.windows_web_entries.prettier and record.package == "prettier")
+end
+languages.configs.html.format[1].executable = "C:/Tools/Web/prettier.exe"
+for _, record in ipairs(prettier_records()) do
+    assert(record.override_conflict, "Mixed choices must reject all enabled uses")
+end
+languages.windows_web_entries.prettier = nil
+for _, record in ipairs(prettier_records()) do
+    assert(not record.override_conflict and record.executable == languages.configs.html.format[1].executable)
+end
+
+local root = assert(vim.uv.fs_mkdtemp(vim.fn.tempname() .. "-web-install-XXXXXX"))
+vim.fn.mkdir(root .. "/project/src", "p")
+vim.fn.mkdir(root .. "/other", "p")
+vim.fn.writefile({ "{}" }, root .. "/project/package.json")
+local invoking = vim.api.nvim_get_current_buf()
+vim.api.nvim_buf_set_name(invoking, root .. "/project/src/main.ts")
+local other = vim.api.nvim_create_buf(true, false)
+vim.api.nvim_buf_set_name(other, root .. "/other/test.ts")
+local web = { id = "prettier", role = "format", profile = "javascript", bin = "prettier",
+    enabled = true, package = "prettier" }
+registry.inventory = function() return { web } end
+local phase, report, refreshed, web_install = "external", "", 0
+tools.command = function(record, selected)
+    assert(record == web and selected == root .. "/project")
+    if phase == "found" then return "/trusted/prettier" end
+    return nil, "fixture " .. phase, phase
+end
+package.loaded["mason"] = { setup = function() end }
+package.loaded["utils.lang_loader"] = { refresh_tools = function() refreshed = refreshed + 1 end }
+package.loaded["mason-registry"].get_package = function(name)
+    assert(name == "prettier")
+    return {
+        is_installed = function() return false end,
+        is_installable = function() return true end,
+        is_installing = function() return false end,
+        install = function(_, _, callback) web_install = callback end,
+    }
+end
+vim.notify = function(message) report = message end
+require("plugins.mason").config(nil, {})
+vim.cmd.LanguageToolsInstall()
+wait_for(function() return refreshed == 1 end)
+assert(report:find("external", 1, true) and refreshes == 3 and not web_install)
+phase = "unavailable"
+vim.cmd.LanguageToolsInstall()
+wait_for(function() return refreshed == 2 end)
+assert(report:find("unavailable", 1, true) and refreshes == 3 and not web_install)
+phase = "missing"
+vim.cmd.LanguageToolsInstall()
+wait_for(function() return web_install ~= nil end)
+vim.api.nvim_set_current_buf(other)
+phase = "found"
+web_install(true)
+wait_for(function() return refreshed == 3 end)
+assert(report == "prettier: installed" and refreshes == 4)
+vim.fn.delete(root, "rf")
 print("Explicit provisioning, shared packages, exclusions and retry checks passed.")

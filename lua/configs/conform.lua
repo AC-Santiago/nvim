@@ -23,19 +23,22 @@ local function unavailable(config)
     return "/"
 end
 
-local function command(record, config, ctx)
-    local cwd = config.cwd and config.cwd(config, ctx)
+local function command(record, config, ctx, original)
+    local cwd = original.cwd and original.cwd(config, ctx)
     if (not cwd and config.require_cwd) or (config.condition and not config.condition(config, ctx)) then
         return unavailable(config)
     end
-    if config.cwd then
+    if original.cwd then
         config.cwd = function()
             return cwd
         end
     end
     local workspace = tools.workspace(ctx.buf, cwd, config.root_markers)
+    if vim.fn.has("win32") == 1 and record.id == "prettier" and not cwd then
+        workspace = tools.web_workspace(ctx.buf)
+    end
     local resolve = record.id == "typstyle" and typstyle.probe or tools.command
-    local path, reason, status = resolve(record, workspace)
+    local path, reason, status, node_entry = resolve(record, workspace)
     if not path then
         if reason and status ~= "failed" then
             vim.notify_once(
@@ -49,13 +52,10 @@ local function command(record, config, ctx)
         return unavailable(config)
     end
 
-    local key = ctx.range and config.range_args and "range_args" or "args"
-    local args = config[key]
+    local key = ctx.range and original.range_args and "range_args" or "args"
+    local args = original[key]
     if type(args) == "function" then
         args = args(config, ctx)
-        config[key] = function()
-            return args or {}
-        end
     end
     if args ~= nil and not vim.islist(args) then
         vim.notify_once(
@@ -63,6 +63,16 @@ local function command(record, config, ctx)
             vim.log.levels.WARN
         )
         return unavailable(config)
+    end
+    if node_entry then
+        args = vim.list_extend({ node_entry }, args or {})
+    end
+    if key == "range_args" then
+        config.range_args = function()
+            return args or {}
+        end
+    else
+        config.args = args
     end
     return path
 end
@@ -78,10 +88,7 @@ function M.refresh()
                 by_profile[profile] = by_profile[profile] or settings(profile)
                 local options = vim.tbl_deep_extend("force", by_profile[profile][record.id] or {}, record.options)
                 options.format = nil
-                options.command = function(config, ctx)
-                    return command(record, config, ctx)
-                end
-                formats[ft] = options
+                formats[ft] = { options = options, record = record }
                 chains[ft] = chains[ft] or {}
                 chains[ft][#chains[ft] + 1] = record.id
             end
@@ -90,8 +97,17 @@ function M.refresh()
 
     for id, formats in pairs(by_formatter) do
         conform.formatters[id] = function(bufnr)
-            local options = formats[vim.bo[bufnr].filetype]
-            return options and vim.deepcopy(options) or { inherit = false, command = "/" }
+            local formatter = formats[vim.bo[bufnr].filetype]
+            if not formatter then
+                return { inherit = false, command = "/" }
+            end
+            local options = vim.deepcopy(formatter.options)
+            local original
+            options.command = function(config, ctx)
+                original = original or { cwd = config.cwd, args = config.args, range_args = config.range_args }
+                return command(formatter.record, config, ctx, original)
+            end
+            return options
         end
     end
     for ft in pairs(configured_filetypes) do

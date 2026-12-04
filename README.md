@@ -40,9 +40,9 @@ uv tool install marimo
 ### Language Support
 - **Lua** - Lua Language Server and StyLua. [Setup and verification](docs/README_LANGUAGE_SYSTEM.md#lua-language-server)
 - **Python** - LSP (pyrefly, ruff), DAP (debugpy), formatting, linting, uv
-- **Rust** - LSP, DAP via rustaceanvim
+- **Rust** - LSP and DAP via Rustaceanvim on Linux
 - **Typst** - LSP and preview
-- **HTML/CSS/JS** - LSP, formatting, linting
+- **HTML/CSS/JS/TS** - Opt-in LSP, formatting, and linting. [Windows setup](docs/README_LANGUAGE_SYSTEM.md#web-opcional-en-windows)
 - **SQL** - Opt-in LSP and formatting. [Linux setup](docs/README_LANGUAGE_SYSTEM.md#sql-opcional-en-linux)
 - **Markdown** - LSP, Obsidian.nvim integration, rendering
 
@@ -84,6 +84,8 @@ Use `:terminal` to open a terminal inside the editor. The Windows startup profil
 On Windows, use the Lua and Markdown parsers bundled with Neovim and run `:TSInstall python typst` for the additional parsers. Run `:lua vim.print(require("configs.treesitter").parsers())` for the list suggested by the current profile. The editor can open and save files while their parsers are missing. Use `:PythonPath` to inspect the selected provider interpreter.
 
 Run `:LanguageToolsInstall` after first launch to provision the default language tools. On Windows, [configure the official x64 Typstyle executable](docs/README_LANGUAGE_SYSTEM.md#ejecutables-externos-y-typstyle-en-windows) before running the command.
+
+For HTML, CSS, JavaScript, or TypeScript on Windows, enable the relevant profiles, run `:LanguageToolsInstall`, and verify the tools in a disposable profile. [Windows web setup and verification](docs/README_LANGUAGE_SYSTEM.md#web-opcional-en-windows)
 
 ## Keybindings
 

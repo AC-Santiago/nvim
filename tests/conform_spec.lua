@@ -86,6 +86,29 @@ assert(not conform.formatters_by_ft.html and not conform.formatters_by_ft.xhtml)
 assert(vim.deep_equal(conform.formatters_by_ft.go, { "gofmt" }))
 
 local tools = require("utils.language_tools")
+local original_command = tools.command
+local entry = trusted .. "/shared Prettier & entry.cjs"
+languages.html = true
+config.refresh()
+tools.command = function(record, selected_workspace)
+    assert(record.id == "prettier" and selected_workspace == workspace)
+    return prettier, nil, nil, entry
+end
+for _, example in ipairs({ { "a.css", "css" }, { "a.html", "html" }, { "a.jsonc", "jsonc" } }) do
+    file(example[1], example[2])
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "value" })
+    local formatter = assert(conform.get_formatter_config("prettier", buf))
+    for _, range in ipairs({ false, { start = { 1, 0 }, ["end"] = { 1, 3 } }, false }) do
+        local ctx = runner.build_context(buf, formatter, range or nil)
+        local argv = runner.build_cmd("prettier", ctx, formatter)
+        assert(argv[1] == prettier and argv[2] == entry, vim.inspect(argv))
+        assert(#vim.tbl_filter(function(arg) return arg == entry end, argv) == 1, vim.inspect(argv))
+        assert(vim.tbl_contains(argv, workspace .. "/" .. example[1]), vim.inspect(argv))
+        assert(vim.tbl_contains(argv, "--range-start=0") == not not range, vim.inspect(argv))
+    end
+end
+tools.command = original_command
+
 local probe = require("plugins.lang.typst.conform").probe
 local old_has, old_command, old_system = vim.fn.has, tools.command, vim.system
 local launches, complete, rejected = 0, nil, false

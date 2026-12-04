@@ -1,6 +1,7 @@
 local registry = require("utils.language_registry")
 local tools = require("utils.language_tools")
 local python = require("plugins.lang.python.lint")
+local javascript = require("plugins.lang.javascript.lint")
 local windows = vim.fn.has("win32") == 1
 local M = {}
 local by_filetype
@@ -11,19 +12,19 @@ local profile_options = {
             root_markers = { ".luacheckrc" },
         },
     },
-    javascript = require("plugins.lang.javascript.lint"),
+    javascript = javascript,
     python = python.options,
 }
 
-local function windows_ruff(record)
-    return record.filetype == "python" and record.id == "ruff"
+local function windows_linter(record)
+    return (record.filetype == "python" and record.id == "ruff") or record.id == "oxlint"
 end
 
 function M.refresh()
     by_filetype = {}
     for _, record in ipairs(registry.inventory()) do
         -- The pinned nvim-lint runner wraps every process in cmd.exe on Windows.
-        if record.enabled and record.role == "lint" and (not windows or windows_ruff(record)) then
+        if record.enabled and record.role == "lint" and (not windows or windows_linter(record)) then
             by_filetype[record.filetype] = by_filetype[record.filetype] or {}
             table.insert(by_filetype[record.filetype], record)
         end
@@ -52,10 +53,12 @@ function M.try_lint()
             if not record.bin and type(native.cmd) == "string" then
                 record.bin = native.cmd
             end
-            local command, reason, status = tools.command(record, cwd)
+            local command, reason, status, node_entry = tools.command(record, cwd)
             if command then
                 linter.cmd = command
-                if windows then
+                if windows and record.id == "oxlint" then
+                    javascript.run(bufnr, cwd, linter, node_entry)
+                elseif windows then
                     python.run(bufnr, cwd, linter)
                 else
                     lint.try_lint(record.id, {

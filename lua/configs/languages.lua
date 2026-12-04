@@ -11,6 +11,7 @@ local M = {
     javascript = false,
     sql = false,
     markdown = true,
+    windows_web_entries = {},
 
     -- Configuraciones específicas por lenguaje
     configs = {

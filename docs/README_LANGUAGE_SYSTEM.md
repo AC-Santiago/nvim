@@ -21,6 +21,28 @@ Cada perfil declara `filetypes` y las listas `lsp`, `format` y `lint` que necesi
 
 El comando usa los ejecutables disponibles y solicita a Mason los paquetes faltantes de los perfiles activos. Varias entradas pueden compartir un paquete. Por ejemplo, el servidor, el linter y los formateadores de Ruff usan una sola instalación. Si el comando indica que una herramienta es externa, instálala con la distribución o el gestor de paquetes correspondiente. Para un fallo de Mason, consulta `:MasonLog`, corrige la causa y vuelve a ejecutar `:LanguageToolsInstall`.
 
+### Web opcional en Windows
+
+Desde PowerShell en Windows x64, comprueba `node --version` y `npm --version`. Activa `html = true`, `css = true` o `javascript = true` en `lua/configs/languages.lua`. El perfil `javascript` también cubre TypeScript. Reinicia, abre un archivo del proyecto y ejecuta `:LanguageToolsInstall`. Mason instala los servidores, Prettier y Oxlint que correspondan a los perfiles habilitados. Las herramientas Node ya instaladas necesitan Node para ejecutarse. npm se usa para instalar con Mason.
+
+Si una herramienta de Mason necesita reparación, consulta `:MasonLog` y reinstala el paquete desde `:Mason`, o configura la entrada externa de esa herramienta. Instala el paquete npm en un directorio de confianza fuera de los proyectos y agrega una asignación antes de `return M` en `lua/configs/languages.lua`.
+
+```lua
+M.windows_web_entries.prettier = [[C:/Herramientas/Web/node_modules/prettier/bin/prettier.cjs]]
+```
+
+Usa como clave `html`, `cssls`, `vtsls`, `prettier` u `oxlint`. El valor es la ruta absoluta al archivo Node indicado en el campo `bin` del paquete. Una asignación de Prettier aplica a todos sus usos habilitados. Reinicia y usa `:LanguageToolsInstall` para revisar el estado. Las demás herramientas conservan su propia selección. Para volver a Mason, elimina la asignación, reinicia y ejecuta el comando otra vez. Si falta Node o npm, corrige el requisito y repite el comando.
+
+Para verificar la integración sin un proyecto propio, prepara un perfil desechable con un `NVIM_APPNAME` único, activa los tres perfiles y aprovisiona las herramientas. Desde la raíz del repositorio ejecuta el smoke del proyecto web incorporado.
+
+```powershell
+nvim --headless -i NONE -n -c 'luafile tests/neovim_web_smoke.lua'
+```
+
+El smoke comprueba conexión de HTML, CSS y VTSLS, navegación en TypeScript, salida de Prettier y publicación y limpieza de diagnósticos de Oxlint. El [plan de verificación](designs/neovim-windows-web-rust.md#web-fixture-and-native-acceptance) detalla la prueba de instalación en la misma sesión y la recuperación con Prettier externo. Para paridad, ejecuta el mismo smoke en Linux con los perfiles habilitados y el mismo lockfile.
+
+La aceptación en Windows 11 nativo comprobó la conexión de HTML en la misma sesión después de instalar con Mason y el smoke web con Prettier 3.10.1 y Oxlint 1.96.0. El usuario también confirmó la repetición con Prettier externo y el regreso a Mason. En Linux pasaron el smoke web y las siete pruebas focalizadas.
+
 ### Lua Language Server
 
 El perfil `base` incluye Lua LS y StyLua. Desde un proyecto, ejecuta `:LanguageToolsInstall` si faltan, abre un archivo `.lua` y consulta `:LspInfo`. Usa `gd` sobre una referencia para comprobar la navegación. Lua LS busca primero la `.luarc.json` o `.luarc.jsonc` más cercana, después los marcadores de lint o formato y por último `.git`. En Linux, Luacheck se instala por separado y aporta diagnósticos de lint.
@@ -38,7 +60,7 @@ lint = {
 },
 ```
 
-Reinicia Neovim y ejecuta `:LanguageToolsInstall`. En Windows, la integración de lint actual ejecuta Ruff para Python mediante su lanzador nativo.
+Reinicia Neovim y ejecuta `:LanguageToolsInstall`. En Windows, Ruff sigue usando su lanzador nativo para Python.
 
 ### Agregar un lenguaje con herramientas existentes
 

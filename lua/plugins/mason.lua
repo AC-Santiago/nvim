@@ -22,7 +22,9 @@ return {
         require("mason").setup(opts)
         vim.api.nvim_create_user_command("LanguageToolsInstall", function()
             local tools = require("utils.language_tools")
-            local workspace = tools.workspace()
+            local bufnr = vim.api.nvim_get_current_buf()
+            local workspace = tools.workspace(bufnr)
+            local web_workspace = vim.fn.has("win32") == 1 and tools.web_workspace(bufnr) or nil
             local function report_results(report)
                 require("utils.lang_loader").refresh_tools()
                 local messages = {}
@@ -57,7 +59,7 @@ return {
                     end
                 end
                 report_results(report)
-            end)
+            end, web_workspace)
             if not started then
                 vim.notify("Language tool installation is already running.", vim.log.levels.INFO)
             end
