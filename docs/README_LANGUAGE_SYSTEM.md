@@ -104,7 +104,7 @@ format = {
 },
 ```
 
-Después de reiniciar, ejecuta `:LanguageToolsInstall` para que Neovim compruebe `typstyle --version`. Abre un archivo `.typ` y consulta `:ConformInfo` para identificar el ejecutable que usa Conform. El acta recoge la aceptación general de Windows. Queda por registrar el SHA-256, la versión y el resultado individual de formato de Typstyle con el smoke. [Pasos para registrar el resultado](designs/neovim-modernization-linux-verification.md#ejecutar-la-aceptación-en-powershell) · [Cierre EGM](designs/neovim-modernization-linux-verification.md#cierre-egm)
+Después de reiniciar, ejecuta `:LanguageToolsInstall` para que Neovim compruebe `typstyle --version`. Abre un archivo `.typ` y consulta `:ConformInfo` para identificar el ejecutable que usa Conform. El acta recoge la aceptación general de Windows. Queda por registrar el SHA-256, la versión y el resultado individual de formato de Typstyle con el smoke. [Pasos para registrar el resultado](CIERRE_MODERNIZACION.md#ejecutar-la-aceptación-en-powershell) · [Cierre EGM](CIERRE_MODERNIZACION.md#cierre-egm)
 
 ## Depuración en Linux
 
