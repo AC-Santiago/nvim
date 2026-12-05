@@ -138,6 +138,5 @@ Se borraron los artefactos de revisión y diseño del flujo cerrado:
 - Los contratos `EGM.md` por carpeta, consolidados en [ARQUITECTURA.md](./ARQUITECTURA.md).
 
 El flujo **windows-web-rust** sigue abierto (`docs/designs/neovim-windows-web-rust.md`, en
-estado *Proposed*) y no se tocó. Sus documentos de diseño y revisión enlazan todavía a los
-archivos de `neovim-modernization*` y a `lua/utils/EGM.md` eliminados; esas referencias
-deben actualizarse cuando el flujo continúe.
+estado *Proposed*) y su contenido no se modificó. Las referencias que apuntaban a los
+documentos eliminados se reapuntaron a este resumen y a [ARQUITECTURA.md](./ARQUITECTURA.md).
