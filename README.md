@@ -2,6 +2,11 @@
 
 Personal Neovim configuration based on NvChad for Linux and native Windows x64.
 
+For writing Markdown and Typst on a restricted Windows laptop, use the
+[documentation profile](docs/NEOVIM_DOCS_WINDOWS.md). Activate it before the first
+launch with `NVIM_APPNAME=nvim-docs` for offline spelling, Blink completion, Oil, and
+Snacks search. Portable executables add Markdown and Typst LSP support or Typst PDF preview.
+
 ## Requirements
 
 - **Neovim 0.12+**

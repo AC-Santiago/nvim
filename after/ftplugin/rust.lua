@@ -1,3 +1,7 @@
+if vim.env.NVIM_APPNAME == "nvim-docs" then
+    return
+end
+
 local bufnr = vim.api.nvim_get_current_buf()
 
 -- Keymaps para rust-analyzer

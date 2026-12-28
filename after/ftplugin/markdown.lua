@@ -1,3 +1,8 @@
+if vim.env.NVIM_APPNAME == "nvim-docs" then
+    require("profiles.docs").prose()
+    return
+end
+
 vim.opt.spell = true
 vim.opt.spelllang = "es"
 

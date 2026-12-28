@@ -1,3 +1,8 @@
+if vim.env.NVIM_APPNAME == "nvim-docs" then
+    require("profiles.docs").setup()
+    return
+end
+
 vim.g.base46_cache = vim.fn.stdpath("data") .. "/nvchad/base46/"
 vim.g.mapleader = " "
 

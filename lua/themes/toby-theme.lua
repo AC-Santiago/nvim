@@ -287,6 +287,8 @@ M.polish_hl = {
 
 M.type = "dark"
 
-M = require("base46").override_theme(M, "toby-theme")
+if vim.env.NVIM_APPNAME ~= "nvim-docs" then
+    M = require("base46").override_theme(M, "toby-theme")
+end
 
 return M
