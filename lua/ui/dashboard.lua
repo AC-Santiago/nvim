@@ -1,3 +1,5 @@
+local pixel = require("ui.pixel")
+local themes = require("themes")
 local width, pane_gap = 60, 4
 local photo = { path = vim.fs.joinpath(vim.fn.stdpath("config"), "assets", "toby.png"), height = 25, ready = false }
 
@@ -12,6 +14,12 @@ vim.api.nvim_create_autocmd("User", {
             photo.ready = Snacks.image.supports_terminal()
             Snacks.dashboard.update()
         end)
+    end,
+})
+
+vim.api.nvim_create_autocmd("ColorScheme", {
+    callback = function()
+        Snacks.dashboard.update()
     end,
 })
 
@@ -44,11 +52,39 @@ local function draw_photo(dashboard, position)
     dashboard.on("Closed", close, dashboard.augroup)
 end
 
+---Toby y el Jefe Maestro, uno al lado del otro.
+local function portrait()
+    local toby, halo = themes.toby.art, themes.halo.art
+    local chief = pixel.lines(halo.sprite, halo.colors)
+    local text = {}
+    for row, line in ipairs(pixel.lines(toby.sprite, toby.colors)) do
+        vim.list_extend(text, line)
+        text[#text + 1] = { "    " }
+        vim.list_extend(text, chief[row])
+        text[#text + 1] = { "\n" }
+    end
+    text[#text] = nil
+    return { text = text, align = "center", padding = 1 }
+end
+
+local function title()
+    local text = table.concat(themes.current().title, "\n")
+    return { header = text .. "\n\n\u{f0e7} Powered By \u{e62f} eovim", padding = 1 }
+end
+
 local function sections(dashboard)
-    local version = vim.version()
-    local beside = photo.ready and dashboard:size().width >= 2 * width + pane_gap
+    local version, size = vim.version(), dashboard:size()
+    local beside = size.width >= 2 * width + pane_gap
+    local left = title()
+    if beside and photo.ready then
+        left = { text = ("\n"):rep(photo.height - 1), render = draw_photo }
+    elseif beside then
+        left = { portrait(), title() }
+    elseif size.height >= 36 then
+        left = portrait()
+    end
     return {
-        beside and { text = ("\n"):rep(photo.height - 1), render = draw_photo } or { section = "header" },
+        left,
         {
             pane = beside and 2 or 1,
             { section = "keys", gap = 1, padding = 1 },
@@ -70,16 +106,6 @@ return {
     width = width,
     pane_gap = pane_gap,
     preset = {
-        header = table.concat({
-            "████████╗  ██████╗  ██████╗  ██╗   ██╗",
-            "╚══██╔══╝ ██╔═══██╗ ██╔══██╗ ╚██╗ ██╔╝",
-            "   ██║    ██║   ██║ ██████╔╝  ╚████╔╝ ",
-            "   ██║    ██║   ██║ ██╔══██╗   ╚██╔╝  ",
-            "   ██║    ╚██████╔╝ ██████╔╝    ██║   ",
-            "   ╚═╝     ╚═════╝  ╚═════╝     ╚═╝   ",
-            "",
-            "\u{f0e7} Powered By \u{e62f} eovim",
-        }, "\n"),
         keys = {
             { icon = "\u{f002} ", key = "f", desc = "Buscar archivo", action = ":lua Snacks.picker.files()" },
             { icon = "\u{f15b} ", key = "n", desc = "Archivo nuevo", action = ":enew | startinsert" },
