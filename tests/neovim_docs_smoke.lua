@@ -3,12 +3,11 @@ local uv = vim.uv
 
 assert(vim.env.NVIM_APPNAME == "nvim-docs", "Run in a disposable nvim-docs profile")
 assert(not vim.o.loadplugins, "The docs profile must disable startup plugins")
-assert(package.loaded.lazy == nil)
-assert(vim.fn.exists(":Lazy") == 0)
+assert(package.loaded.pack == nil and package.loaded.ui == nil)
 assert(vim.fn.exists(":LanguageToolsInstall") == 0)
 assert(vim.fn.exists(":PythonPath") == 0)
 assert(#api.nvim_get_autocmds({ event = "SpellFileMissing" }) == 0)
-for _, name in ipairs({ "lazy", "mason" }) do
+for _, name in ipairs({ "site/pack/core", "mason" }) do
     assert(not uv.fs_stat(vim.fs.joinpath(vim.fn.stdpath("data"), name)), name .. " should be absent")
 end
 
