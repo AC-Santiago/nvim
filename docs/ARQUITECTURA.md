@@ -1,42 +1,66 @@
 # Arquitectura de la configuración de Neovim
 
-Este documento describe la configuración tal como está hoy. Reemplaza los contratos
-`EGM.md` por carpeta que existían antes de la limpieza: la documentación histórica del
-flujo de diseño vive en el historial de git, no en el árbol de trabajo.
+Este documento describe la configuración tal como está hoy. Las decisiones de diseño
+anteriores viven en el historial de git, no en el árbol de trabajo.
 
-- [README.md](../README.md) — instalación y uso.
+- [README.md](../README.md) — instalación, uso y lista de plugins.
 - [KEYBINDINGS.md](../KEYBINDINGS.md) — atajos.
-- [README_LANGUAGE_SYSTEM.md](./README_LANGUAGE_SYSTEM.md) — cómo habilitar o deshabilitar lenguajes.
+- [README_LANGUAGE_SYSTEM.md](./README_LANGUAGE_SYSTEM.md) — cómo activar, ajustar y agregar lenguajes.
 - [MASON_CLEANUP_GUIDE.md](./MASON_CLEANUP_GUIDE.md) — limpieza manual de paquetes de Mason.
 
 ## Arranque
 
 `init.lua` es el único punto de entrada y ejecuta, en este orden:
 
-1. Define `vim.g.base46_cache` y `vim.g.mapleader = " "` **antes** de configurar lazy.nvim.
-2. Garantiza lazy.nvim en `stdpath("data")/lazy/lazy.nvim`. Si falta, clona la rama
-   `stable` en un directorio temporal contiguo y lo publica solo tras validar
-   `lua/lazy/init.lua`. Si el destino existe incompleto, el arranque se detiene con un
-   mensaje de recuperación en lugar de reinstalar encima.
-3. `require("lazy").setup` con `configs.lazy`, importando `nvchad.plugins` (NvChad v2.5)
-   y `plugins`. El callback de NvChad carga `options`.
-4. Ejecuta `defaults` y `statusline` de la caché de Base46.
-5. Ajusta las opciones de Neovide (opacidad, `refresh_rate`, `confirm_quit`, `scale_factor`).
-6. Resuelve el intérprete de Python y lo publica en `vim.g.python3_host_prog`.
-   `:PythonPath` muestra el valor elegido o informa que no hay intérprete.
-7. Carga `nvchad.autocmds` y `autocmds`, e inicializa el seguimiento de estado de
-   lenguajes con `require("utils.lang_loader").init_state_tracking()`.
-8. Programa `require("mappings")` con `vim.schedule`.
-9. Si `dms` está disponible, usa `dms cl copy` / `dms cl paste` como portapapeles y
-   habilita `unnamedplus`.
+1. Si `NVIM_APPNAME` es `nvim-docs`, carga `lua/profiles/docs.lua` y termina. Ese perfil no
+   usa nada de lo que sigue. [Guía del perfil](./NEOVIM_DOCS_WINDOWS.md)
+2. Activa `vim.loader` y define `mapleader` (espacio) y `maplocalleader` (`\`).
+3. `options`: opciones del editor, intérprete de Python, portapapeles y ajustes de Neovide.
+   También desactiva los proveedores de Node, Perl y Ruby y varios plugins incluidos, y
+   antepone `mason/bin` al `PATH`.
+4. `pack`: instala los plugins que falten, carga los de inicio y registra los diferidos.
+5. `ui`: mensajes, tema, barra de estado y pestañas.
+6. `autocmds`: vuelve al tablero al cerrar el último búfer y deja las definiciones y
+   referencias de Markdown a `markdown-oxide` en lugar de `obsidian-ls`.
+7. `mappings`: atajos globales y los que se crean en `LspAttach`.
+
+El portapapeles usa `unnamedplus`. Si el comando `dms` está disponible, se usa
+`dms cl copy` / `dms cl paste`.
+
+### Carga de plugins
+
+`lua/pack.lua` es un cargador mínimo sobre `vim.pack`. `setup()` reúne las especificaciones
+de los lenguajes activos y las de cada archivo de `lua/plugins/`, en orden alfabético, y se
+las pasa a `add()`. Un archivo nuevo en `lua/plugins/` se carga sin registrarlo en otro sitio.
+
+`vim.pack` solo descarga: instala lo que falta sin pedir confirmación, y el momento de la
+carga lo decide cada especificación.
+
+| Campo | Efecto |
+| --- | --- |
+| `[1]` | Repositorio de GitHub, `"autor/nombre"`. |
+| `version` | Rama, etiqueta o rango que se instala. |
+| `cond` | Con `false`, el plugin se descarta: ni se instala ni se carga. |
+| `event` | Carga en el primer `"Evento"` o `"Evento patrón"`. `"Later"` espera al primer dibujado. |
+| `cmd` | Crea un comando provisional que carga el plugin y repite la llamada. |
+| `keys` | Atajos `{ lhs, rhs, desc =, mode = }` que cargan el plugin al usarse. Si `rhs` es texto, su comando debe estar en `cmd`. |
+| `lazy` | Con `true`, solo se carga como dependencia o con `load()`. |
+| `deps` | Nombres de plugins que se cargan antes. |
+| `config` | Función que se ejecuta después de cargar. |
+| `build` | Función que se ejecuta tras instalar o actualizar. |
+
+Sin `event`, `cmd`, `keys` ni `lazy`, el plugin se carga en el arranque.
+
+`require` no carga plugins. Antes de usar los módulos de uno diferido hay que llamar a
+`require("pack").load("nombre")`, como hace el atajo de formato con `conform.nvim`.
 
 ### Resolución del intérprete de Python
 
-`get_python_path()` evalúa en este orden y se detiene en la primera coincidencia ejecutable:
+`require("utils.python").path()` se detiene en la primera coincidencia ejecutable:
 
 1. `$VIRTUAL_ENV` con el intérprete de la plataforma (`bin/python` o `Scripts/python.exe`).
-2. Por cada nombre de entorno (`.venv`, `venv`, `.virtualenv`, en ese orden), recorre el
-   directorio de trabajo **y todos sus padres** antes de pasar al siguiente nombre. Un
+2. Por cada nombre de entorno (`.venv`, `venv`, `.virtualenv`, `env`, `.env`, en ese orden),
+   recorre el directorio de trabajo **y todos sus padres** antes de pasar al siguiente nombre. Un
    `.venv` de un directorio padre tiene prioridad sobre un `venv` local.
 3. `python3` y luego `python` en el `PATH`.
 
@@ -44,53 +68,64 @@ En Windows se desactiva la búsqueda en el directorio actual (`NoDefaultCurrentD
 y se descarta el redireccionamiento de Microsoft Store que aparece antes de tener Python
 instalado (se comprueba con `--version`).
 
+`options.lua` publica el resultado en `vim.g.python3_host_prog` y `:PythonPath` lo muestra.
+La depuración de Python usa la misma función.
+
 ## Estructura del repositorio
 
 | Ruta | Responsabilidad |
 | --- | --- |
 | `init.lua` | Arranque descrito arriba. |
-| `lua/options.lua`, `lua/mappings.lua`, `lua/autocmds.lua` | Opciones, atajos globales y autocomandos propios. |
-| `lua/chadrc.lua` | Configuración de NvChad (tema `aquarium`, `tabufline`). Está en `.gitignore`: es local. |
-| `lua/configs/` | Valores por defecto del editor: `lazy`, `languages`, `lsp`, `lint`, `conform`, `treesitter`, `oil-git`, `mason-dap`. |
-| `lua/configs/DAP/` | Interfaz de depuración y perfiles por lenguaje. |
-| `lua/plugins/` | Especificaciones de lazy.nvim. |
-| `lua/plugins/lang/<lenguaje>/` | Paquetes por lenguaje: `init`, `lsp`, `lint`, `conform`, `treesitter`, `dap` y extras. |
-| `lua/utils/` | Registro de lenguajes, resolución de ejecutables, instalación, LSP y limpieza de Mason. |
-| `lsp/` | Definiciones nativas `vim.lsp.Config` por nombre de archivo. |
-| `after/ftplugin/` | Ajustes por tipo de archivo (Markdown, Python, Rust, Typst). |
-| `lua/themes/` | Temas de Base46. |
+| `lua/options.lua`, `lua/mappings.lua`, `lua/autocmds.lua` | Opciones, atajos y autocomandos. |
+| `lua/pack.lua`, `nvim-pack-lock.json` | Carga de plugins y revisiones fijadas. |
+| `lua/plugins/` | Especificaciones de los plugins generales, por área. |
+| `lua/langs/<lenguaje>.lua` | Todo lo de un lenguaje: tipos de archivo, parsers, herramientas y plugins. |
+| `lua/configs/` | Lenguajes activos (`languages`) y ajustes de `lsp`, `lint`, `conform`, `treesitter`, `obsidian` y `rustaceanvim`. |
+| `lua/configs/dap/` | Interfaz de depuración y adaptadores por lenguaje. |
+| `lua/utils/` | Registro de lenguajes, resolución de ejecutables, instalación, LSP, intérprete de Python y limpieza de Mason. |
+| `lua/ui/` | Inicio de la interfaz, tablero, barra de estado y pestañas. |
+| `colors/`, `lua/themes/` | Temas `toby` y `halo`: paleta, dibujos, iconos y grupos de resaltado. |
+| `lua/profiles/` | Perfil `nvim-docs`. |
+| `lsp/` | Definiciones nativas `vim.lsp.Config` de `markdown_oxide` y `tinymist`. |
+| `after/ftplugin/` | Ajustes por tipo de archivo (Markdown, Rust, Typst y consola de depuración). |
+| `assets/` | Foto opcional del tablero. Está en `.gitignore`: es local. |
 | `tests/` | Especificaciones y smoke tests ejecutables con Neovim headless. |
 
 ## Sistema de lenguajes
 
-El diseño es declarativo: `lua/configs/languages.lua` es la única fuente de verdad y el
-resto de adaptadores la consultan.
+El diseño es declarativo: cada archivo de `lua/langs/` describe un lenguaje y
+`lua/configs/languages.lua` decide cuáles están activos. El resto de adaptadores los
+consultan; no mantienen listas paralelas.
 
 ### Declaración
 
-- Un booleano por perfil habilita o deshabilita el lenguaje. `is_enabled` exige el valor
-  literal `true`; `get_config` devuelve una tabla vacía para perfiles desconocidos.
-- El perfil `base` (Lua) siempre está activo: `lua_ls`, `stylua` y `luacheck`
-  (este último solo fuera de Windows).
-- Cada perfil declara `filetypes` y las listas `lsp`, `format` y `lint`. Cada
-  herramienta usa `id`, `package` (paquete de Mason), `bin` (comando en el PATH),
-  `options` y, opcionalmente, `filetypes` propios, `owner` e `install = false`.
+- `configs/languages.lua` carga todos los archivos de `lua/langs/`. Un booleano con el mismo
+  nombre activa el perfil, y `is_enabled` exige el valor literal `true`.
+- `base` (Lua) siempre está activo: `lua_ls`, `stylua` y, fuera de Windows, Copilot y
+  `luacheck`.
+- `active()` devuelve los perfiles activos, `collect(campo)` une un campo de todos ellos
+  (por ejemplo `parsers`), `plugins()` devuelve sus plugins y `get_config(nombre)` devuelve
+  una tabla vacía para perfiles desconocidos.
 - `windows_web_entries` permite declarar una entrada Node externa por `id` para las
   herramientas web de Windows.
+
+Los campos de cada perfil y de cada herramienta están en la
+[guía de lenguajes](./README_LANGUAGE_SYSTEM.md#formato-de-un-perfil).
 
 ### Inventario y adaptadores
 
 | Módulo | Responsabilidad |
 | --- | --- |
-| `utils/language_registry.lua` | `inventory()` normaliza las declaraciones en registros por rol (LSP, formato, lint), incluidos los perfiles deshabilitados, con `id`, `package`, `bin`, `options`, `enabled`, `owner`, `install`, `node_entry` y `override_conflict`. |
+| `utils/language_registry.lua` | `inventory()` normaliza las declaraciones en registros por rol (`lsp`, `format`, `lint` y, fuera de Windows, `dap`), incluidos los perfiles deshabilitados. Cada registro lleva `id`, `package`, `bin`, `executable`, `options`, `enabled`, `owner`, `install`, `node_entry` y `override_conflict`. |
 | `utils/language_tools.lua` | `resolve`, `command`, `workspace` y `web_workspace`: resolución y validación de ejecutables. |
 | `utils/language_lsp.lua` | `refresh()` combina los ajustes nativos con los del perfil, agrupa tipos de archivo por `id` y habilita los servidores que gestiona Neovim. |
-| `utils/language_install.lua` | `run()` instala los paquetes elegibles que faltan, vuelve a comprobarlos en la raíz capturada y entrega el resultado a `:LanguageToolsInstall`. |
-| `utils/lang_loader.lua` | `refresh_tools()` actualiza los adaptadores ya cargados; expone `init_state_tracking()`, `get_state_info()`, `manual_cleanup()`, `update_language_state()` y `get_install_list("dap_adapters")`. |
+| `utils/language_install.lua` | `run()` instala los paquetes elegibles que faltan y vuelve a comprobarlos en la raíz capturada. |
+| `utils/language_command.lua` | Implementa `:LanguageToolsInstall`: instala, actualiza los adaptadores, compila los parsers que faltan y muestra el resultado. |
+| `utils/lang_loader.lua` | `refresh_tools()` actualiza los adaptadores ya cargados; expone `init_state_tracking()`, `get_state_info()`, `manual_cleanup()` y `update_language_state()`. |
 | `utils/mason_cleanup.lua` | Lee y escribe la línea base, protege paquetes y ejecuta la desinstalación confirmada. |
 
-Los adaptadores de `lua/configs/lsp.lua`, `lua/configs/lint.lua` y
-`lua/configs/conform.lua` leen el inventario; no mantienen listas paralelas.
+`configs/lsp.lua`, `configs/lint.lua` y `configs/conform.lua` leen el inventario.
+`configs/treesitter.lua` lee los `parsers` de los perfiles activos.
 
 ### Resolución de ejecutables
 
@@ -101,12 +136,13 @@ Reglas de `language_tools`:
   `conform.formatters`, `lint.linters`).
 - Se toma la primera coincidencia efectiva del PATH. `command()` rechaza un ejecutable
   cuya ruta canónica caiga dentro del workspace, salvo que se declare como override
-  absoluto.
+  absoluto. Fuera de Windows, los ejecutables del entorno virtual activo van al final: un
+  `ruff` instalado en el proyecto no tapa al de Mason.
 - Los registros con `owner` (por ejemplo `rust_analyzer` con `rustaceanvim`) conservan
   su propia integración: `language_lsp` no los habilita.
-- En Windows, un wrapper `.cmd` de Mason se resuelve a través del recibo del paquete.
-  `typstyle` no admite ese camino: requiere el ejecutable x64 oficial como override
-  absoluto.
+- En Windows, un wrapper `.cmd` de Mason se resuelve a través del recibo del paquete, que se
+  consulta con `mason-registry`. `utils/mason_registry.lua` carga mason.nvim antes de usarlo.
+  `typstyle` no admite ese camino: requiere el ejecutable x64 oficial como override absoluto.
 - Las cinco herramientas web de Windows (`html`, `cssls`, `vtsls`, `prettier`,
   `oxlint`) siguen un contrato npm validado: recibo de Mason, enlace registrado,
   manifiesto y entrada Node. Se puede declarar una `node_entry` externa absoluta y
@@ -118,106 +154,187 @@ Reglas de `language_tools`:
 
 ### Aprovisionamiento y limpieza
 
-- `:LanguageToolsInstall` (definido en `lua/plugins/mason.lua`) instala las herramientas
-  faltantes de los perfiles activos, deduplicando por paquete de Mason, y al terminar
-  actualiza los adaptadores cargados. Mason usa `PATH = "skip"`.
-- DAP mantiene su aprovisionamiento separado (`lua/configs/mason-dap.lua`).
-- El estado vive en `nvim_language_state.json` dentro del directorio de datos de Neovim.
-  La limpieza preserva los paquetes de `base`, de los perfiles habilitados, de sus
-  adaptadores DAP y de `protected_tools`; cada lista de candidatos exige confirmación
-  explícita **Yes**, incluso con un solo paquete. El procedimiento completo está en
+- `:LanguageToolsInstall` (registrado en `lua/plugins/tools.lua`) instala las herramientas
+  faltantes de los perfiles activos, adaptadores DAP incluidos, deduplicando por paquete de
+  Mason. Al terminar actualiza los adaptadores cargados e instala los parsers que faltan o
+  perdieron sus consultas. Sin el CLI de Tree-sitter, lo indica en el resultado.
+- mason.nvim se carga con `:Mason`, `:MasonInstall`, `:MasonUpdate`,
+  `:LanguageToolsInstall` o cuando `utils/mason_registry.lua` consulta el registro. Usa `PATH = "skip"` porque `options.lua` ya ajusta el `PATH`.
+- El estado vive en `nvim_language_state.json` dentro del directorio de datos de Neovim y se
+  crea al cargar mason.nvim. La limpieza preserva los paquetes de `base`, de los perfiles
+  habilitados y de `protected_tools`; cada lista de candidatos exige confirmación explícita
+  **Yes**, incluso con un solo paquete. El procedimiento completo está en
   [MASON_CLEANUP_GUIDE.md](./MASON_CLEANUP_GUIDE.md).
+
+### Formato y lint
+
+- Conform formatea al guardar con un límite de 500 ms. Si no hay formateador, usa el del LSP.
+- nvim-lint se carga con los tipos de archivo que tienen linters activos y se ejecuta en
+  `BufEnter`, `BufWritePost` e `InsertLeave`.
+- En Windows, `utils/windows_lint.lua` lanza Ruff y Oxlint directamente, porque nvim-lint
+  envuelve cada proceso en `cmd.exe`. Los demás linters no se ejecutan allí.
+
+### Tree-sitter
+
+`configs/treesitter.lua` activa el resaltado y los pliegues en cualquier tipo de archivo con
+parser disponible, esté o no declarado en un perfil. La sangría de nvim-treesitter se usa
+solo si el lenguaje tiene la consulta `indents`; si no, queda la del runtime. Los archivos se
+abren con los pliegues desplegados.
 
 ## LSP nativo
 
-Cada archivo de `lsp/` devuelve una tabla `vim.lsp.Config` cuyo nombre coincide con el
-archivo. El inicio del servidor depende de que la configuración esté registrada,
-habilitada, sea aplicable al búfer y de que el ejecutable esté disponible.
+Las definiciones base vienen de nvim-lspconfig y los ajustes propios, del campo `options` de
+cada herramienta en `lua/langs/`. Los dos archivos de `lsp/` permiten usar `markdown_oxide` y
+`tinymist` en el perfil `nvim-docs`, que no carga nvim-lspconfig.
 
-| Configuración | Comando | Tipos de archivo y marcadores de raíz |
-| --- | --- | --- |
-| `copilot` | `node <datos>/lazy/copilot.lua/copilot/js/language-server.js --stdio` | Python, Lua, Rust, Markdown, TOML, JavaScript, TypeScript y variantes React, HTML, CSS, JSON, YAML y SQL. Raíz: `.git`, `.`. |
-| `lua_ls` | `lua-language-server` | Lua. Raíz: configuración de Lua, lint, formato y Selene, más `.git`. |
-| `markdown_oxide` | `markdown-oxide` | Markdown. Raíz: `.moxide.toml`, `.obsidian`, `.git`. |
-| `pyrefly` | `pyrefly lsp` | Python. Raíz: archivos de proyecto de Pyrefly o Python, más `.git`. |
-| `ruff` | `ruff server` | Python. Raíz: `pyproject.toml`, `ruff.toml`, `.ruff.toml`, `.git`. |
-| `tinymist` | `tinymist` | Typst. Raíz: `typst.toml`, `.git`. |
+Un servidor arranca si su perfil está activo, su tipo de archivo coincide y su ejecutable
+está disponible. `language_lsp` vuelve a validar el ejecutable contra la raíz del proyecto
+antes de iniciarlo.
 
-`lua/configs/lsp.lua` registra `lua_ls` con los diagnósticos de Lua desactivados, habilita
-`copilot` solo fuera de Windows, configura los diagnósticos globales y llama a
-`language_lsp.refresh()`. `pyrefly` notifica el código de salida al terminar.
+| Perfil | Configuración | Comando | Raíz |
+| --- | --- | --- | --- |
+| `base` | `lua_ls` | `lua-language-server` | Configuración de Lua LS; después lint, formato y Selene; por último `.git`. |
+| `base` | `copilot` | `copilot-language-server --stdio` | `.git`. Se conecta a los tipos de archivo listados en `lua/langs/base.lua`. |
+| `markdown` | `markdown_oxide` | `markdown-oxide` | `.moxide.toml`, `.obsidian`, `.git`. |
+| `python` | `pyrefly` | `pyrefly lsp` | Archivos de proyecto de Pyrefly o Python, más `.git`. |
+| `python` | `ruff` | `ruff server` | `pyproject.toml`, `ruff.toml`, `.ruff.toml`, `.git`. |
+| `typst` | `tinymist` | `tinymist` | `typst.toml`, `.git`. |
+| `rust` | `rust_analyzer` | Lo gestiona rustaceanvim. | La decide rustaceanvim. |
+| `html` | `html` | `vscode-html-language-server --stdio` | `package.json`, `.git`. |
+| `css` | `cssls` | `vscode-css-language-server --stdio` | `package.json`, `.git`. |
+| `javascript` | `vtsls` | `vtsls --stdio` | Lockfile de npm, Yarn, pnpm o Bun; después `.git`. |
+| `sql` | `sqlls` | `sql-language-server up --method stdio` | `.sqllsrc.json`. |
+
+`lua/configs/lsp.lua` se carga al abrir el primer archivo. Configura los diagnósticos
+(detalle bajo la línea actual con `virtual_lines`, sin subrayado y ordenados por gravedad),
+desactiva los tokens semánticos en todos los servidores salvo `tinymist` y llama a
+`language_lsp.refresh()`. Los diagnósticos de `lua_ls` están desactivados: los aporta
+`luacheck`. Para ver el estado de los servidores usa `:checkhealth vim.lsp`.
 
 ## DAP
 
-`lua/configs/DAP/init.lua` inicializa `nvim-dap-virtual-text` y `dapui`, define cinco
-signos `Dap*`, configura los paneles (izquierdo para ámbitos, puntos de interrupción,
-pilas y expresiones; inferior para REPL y consola) y abre o cierra la interfaz con los
-eventos `event_initialized`, `event_terminated` y `event_exited`.
+`lua/configs/dap/init.lua` define cinco signos `Dap*`, inicializa `nvim-dap-virtual-text` y
+`dapui` con sus paneles por defecto, y abre o cierra la interfaz con los eventos
+`event_initialized`, `event_terminated` y `event_exited`.
 
-Los perfiles se cargan por nombre: recorre `lua/configs/DAP/lang/*.lua` y ejecuta con
-`loadfile` solo los scripts cuyo nombre esté habilitado en `configs.languages`.
+Después recorre los perfiles activos y carga `lua/configs/dap/<lenguaje>.lua` cuando existe:
 
-- `python.lua` registra `dap-python` y el perfil `launch file`, resolviendo el intérprete
-  del proyecto.
-- `javascript.lua` registra los adaptadores `pwa-node`, `pwa-chrome` y `node-terminal`
-  con perfiles de JavaScript, TypeScript, JSX, TSX, Vue y Svelte. Los perfiles se
-  registran antes de comprobar `js-debug-adapter`; si falta el ejecutable se emite un
-  aviso. Chrome se lanza con `--remote-debugging-port=9222`.
+- `python.lua` usa `debugpy-adapter` y el perfil `launch file`. Resuelve el intérprete del
+  proyecto en cada lanzamiento. Las sesiones `attach` se conectan al host y puerto indicados.
+  El adaptador responde también al nombre `debugpy`, el que usan los `launch.json` de VS Code.
+- `javascript.lua` registra los adaptadores `pwa-node`, `pwa-chrome` y `node-terminal`, todos
+  con `js-debug-adapter`, y perfiles de JavaScript, TypeScript, JSX, TSX, Vue y Svelte.
+  Chrome se lanza con `--remote-debugging-port=9222`.
+
+Ambos piden la ruta del adaptador a `utils/dap_command.lua`, que aplica las reglas de
+[resolución de ejecutables](#resolución-de-ejecutables) y avisa si no se puede usar.
+
+Rust no tiene archivo propio: rustaceanvim carga nvim-dap antes de iniciar y ofrece la
+depuración con `codelldb`. Los adaptadores se instalan con `:LanguageToolsInstall`.
 
 ## Plugins
 
-`lua/plugins/init.lua` importa siete paquetes de lenguaje (Python, Typst, Rust, CSS,
-HTML, SQL y Markdown) y registra nvim-lint y la integración de Mason para DAP. El paquete
-de JavaScript existe en disco y sus módulos se consumen desde `configs/lint.lua` y desde
-el registro de lenguajes, pero no se importa como especificación de lazy.nvim.
+El [README](../README.md#plugins) explica para qué sirve cada uno. Esta tabla indica dónde se
+declaran y cuándo se cargan.
 
-| Área | Especificaciones |
-| --- | --- |
-| Herramientas | `mason.lua`, `conform.lua` (carga en `BufWritePre`), nvim-lint desde `init.lua`. |
-| Servicios de lenguaje | `nvim-lspconfig.lua`, `nvim-treesitter.lua`, `lazydev.lua`. |
-| Completación | `blink-cmp.lua` amplía la especificación de NvChad con fuentes de LSP, Copilot, ortografía, SQL y DAP. |
-| Archivos y búsqueda | `neo-tree.lua`, `oil.lua`, `oil_git.lua`. |
-| Git | `fugitive.lua`, `lazygit.lua`. |
-| IA | `copilot.lua`, `copilot-chat.lua`, `sidekick.lua`. |
-| Mensajes e imágenes | `noice.lua`, `notify.lua`, `tiny-inline-diagnostic_nvim.lua`, `nvim-ufo.lua`, `image-nvim.lua`, `img-clip.lua`. |
+| Archivo | Plugins | Carga |
+| --- | --- | --- |
+| `lua/plugins/ui.lua` | mini.nvim, snacks.nvim | Arranque. |
+| `lua/plugins/ui.lua` | which-key.nvim | Tras el primer dibujado. |
+| `lua/plugins/tools.lua` | nvim-treesitter | Arranque. |
+| `lua/plugins/tools.lua` | nvim-lspconfig | Al abrir un archivo. |
+| `lua/plugins/tools.lua` | conform.nvim | Al abrir un archivo, con cualquier `FileType` o con `:ConformInfo`. |
+| `lua/plugins/tools.lua` | nvim-lint | Con los tipos de archivo que tienen linters. |
+| `lua/plugins/tools.lua` | mason.nvim | Con sus comandos. |
+| `lua/plugins/completion.lua` | blink.cmp | Arranque; se configura al entrar por primera vez en inserción o en la línea de comandos. |
+| `lua/plugins/completion.lua` | friendly-snippets, blink-cmp-spell | Con blink.cmp. |
+| `lua/plugins/editor.lua` | oil.nvim | Arranque. |
+| `lua/plugins/editor.lua` | oil-git.nvim | Al abrir Oil. |
+| `lua/plugins/editor.lua` | gitsigns.nvim | Al abrir un archivo. |
+| `lua/plugins/editor.lua` | img-clip.nvim | Con `:PasteImage` o su atajo. |
+| `lua/plugins/ai.lua` | sidekick.nvim | Al conectar un servidor LSP o con sus atajos. |
+| `lua/plugins/dap.lua` | nvim-dap, nvim-dap-ui, nvim-dap-virtual-text, nvim-nio | Con los comandos o atajos de depuración. |
+| `lua/langs/*.lua` | Los de cada lenguaje | Solo con el perfil activo, según su especificación. |
+
+obsidian.nvim se descarta si la carpeta de la bóveda no existe.
+
+### Autocompletado
+
+blink.cmp usa las fuentes LSP, rutas, snippets, búfer y ortografía. Con SQL activo suma
+Dadbod, y en la consola de depuración usa las sugerencias de nvim-dap.
+
+Copilot no es una fuente de Blink. Es un servidor LSP: su texto aparece con
+`vim.lsp.inline_completion` y sus ediciones, con Sidekick. `<C-y>` prueba en orden la edición
+sugerida, el texto de Copilot y la opción del menú. Esa cadena está en `lua/mappings.lua`.
 
 ### Fuente ortográfica de Blink
 
-La fuente `spell` solo se ofrece cuando la ventana tiene `vim.wo.spell`. Con Tree-sitter
-disponible evalúa las capturas de la posición actual: `nospell` la desactiva de
-inmediato, `spell` la habilita y, si no hay captura `spell`, se habilita dentro de
-`comment` o `string`. Si Tree-sitter no está disponible o la consulta falla, la fuente
-se admite.
+La fuente `spell` solo ofrece sugerencias con la opción `spell` activa en la ventana. Con el
+resaltado de Tree-sitter activo evalúa las capturas de la posición del cursor: `nospell` la
+desactiva y `spell`, `comment` o `string` la habilitan. Sin ese resaltado, la fuente se
+admite. Sus resultados aparecen antes que los del búfer.
 
 ### Diferencias en Windows
 
-Fuera de Windows se cargan nvim-dap y su integración de Mason, el adaptador DAP de Python,
-Sidekick, Copilot (completado y LSP), Image.nvim y la vista previa de Typst; además
-`copilot-chat` compila `tiktoken` y las fuentes Blink de Copilot y DAP están activas.
-En Windows el perfil `rust` y `luacheck` quedan deshabilitados, `typstyle` no se instala
-automáticamente y Conform carga con `ft = "typst"`.
+- No se cargan nvim-dap y sus complementos, Sidekick, el servidor de Copilot ni la vista
+  previa de Typst en el navegador. Las imágenes de Snacks quedan desactivadas.
+- El perfil `rust` está deshabilitado y `luacheck` no se declara.
+- `typstyle` no se instala con Mason. Neovim comprueba el ejecutable externo con `--version`
+  antes de usarlo.
+- Solo se ejecutan los linters Ruff y Oxlint.
+- uv.nvim no activa el entorno `.venv` al abrir Python, porque escribiría un `PATH` inválido.
 
 ## Ajustes por tipo de archivo
 
-Los cuatro scripts de `after/ftplugin/` llaman a `require("configs.treesitter").start()`,
-que activa resaltado, plegado e indentación cuando hay parser disponible.
+Los scripts de `after/ftplugin/` delegan en `lua/profiles/docs.lua` o terminan cuando el
+perfil es `nvim-docs`. En el perfil completo:
 
-- **Markdown**: ortografía en español, `conceallevel = 2` y un autocomando `LspAttach` sin
-  filtro de búfer que desactiva definición y referencias del cliente `obsidian-ls`. Al no
-  tener filtro, puede afectar a otros búferes que compartan ese cliente.
+- **Markdown**: ortografía en español y `conceallevel = 2`.
 - **Typst**: ortografía en español.
-- **Python**: solo Tree-sitter.
-- **Rust**: atajos locales de búfer sobre `:RustLsp` (documentación, acciones de código,
-  ejecutables, diagnósticos, Cargo, módulo padre, expansión de macros y unión de líneas),
-  `gd` y `gD` para navegación LSP y `<leader>tt` para la lista de pruebas. Requieren que
-  el comando `:RustLsp` esté disponible.
+- **Consola de depuración**: el menú de completado no inserta nada hasta que eliges.
+- **Rust**: atajos de búfer sobre `:RustLsp`. [Lista de atajos](../KEYBINDINGS.md#rust)
 
-## Temas
+Tree-sitter no necesita estos scripts: se activa para todos los tipos de archivo.
 
-`lua/themes/` define tres temas de Base46 (`green-dusk`, `green-dusk-improved` y
-`toby-theme`). Cada módulo devuelve una tabla con `base_30`, `base_16`, `polish_hl` y
-`type = "dark"`, y llama a `base46.override_theme` antes de devolverla. `<leader>th` abre
-el selector de NvChad.
+## Interfaz
+
+`lua/ui/init.lua` prepara la interfaz después de cargar los plugins de inicio:
+
+- **Mensajes**: activa `vim._core.ui2`, la interfaz experimental de Neovim para mensajes y
+  línea de comandos. Si falla, queda la clásica.
+- **Barra de estado** (`statusline.lua`): emblema del tema, modo, archivo, rama y cambios de
+  Git, progreso y clientes LSP, diagnósticos, avance por el archivo (desde 100 columnas) y
+  posición.
+- **Pestañas** (`tabline.lua`): los búferes en el mismo orden que `:bnext`, seleccionables con
+  el ratón, y las páginas de pestañas si hay más de una.
+- **Tablero** (`dashboard.lua`): los dibujos de Toby y del Jefe Maestro, atajos, archivos
+  recientes y la [foto opcional](../README.md#foto-en-el-tablero). Si no caben los dibujos,
+  muestra solo el nombre del tema.
+
+snacks.nvim aporta el buscador, el explorador, las notificaciones, las entradas de texto, las
+guías de sangría, el resaltado de referencias y la columna de signos.
+
+### Temas
+
+El tema por defecto es `toby` y `halo` es el otro. Cada uno es un archivo de `lua/themes/`:
+
+| Campo | Contenido |
+| --- | --- |
+| `palette` | Colores de la interfaz y la sintaxis. |
+| `art` | `colors` asigna un color a cada letra; `sprite` es el dibujo del tablero y `emblem`, el de la barra. |
+| `title` | Letras grandes del tablero. |
+| `lsp_icon`, `track` | Icono de los servidores LSP y avance por el archivo en la barra de estado. |
+
+`lua/themes/highlights.lua` convierte cualquier paleta en grupos de resaltado: solo los que
+difieren de los enlaces por defecto de Neovim y de cada plugin. Para agregar un tema, crea su
+archivo, regístralo en `lua/themes/init.lua` y añade `colors/<nombre>.lua`.
+
+`lua/ui/pixel.lua` dibuja dos píxeles por celda con medios bloques: cada letra es un píxel y el
+punto es transparente. Los dibujos necesitan un número par de filas. Con un tema ajeno, la
+barra y el tablero usan los de Toby. El perfil `nvim-docs` usa el tema `toby`.
+
+El selector de temas guarda la elección confirmada en `theme.txt`, dentro del directorio de
+datos. Al arrancar se restaura; si el tema guardado no existe, se usa `toby`.
 
 ## Verificación
 
@@ -230,27 +347,47 @@ NVIM_LOG_FILE=/dev/null nvim --headless -u NONE -i NONE -l <(
 )
 ```
 
-Ejecutar las pruebas de las utilidades de lenguaje:
+Ejecutar desde la raíz del repositorio las pruebas que no necesitan plugins:
 
 ```bash
-nvim --headless -u NONE -i NONE -l tests/language_tools_spec.lua
-nvim --headless -u NONE -i NONE -l tests/language_lsp_spec.lua
-nvim --headless -u NONE -i NONE -l tests/language_install_spec.lua
-nvim --headless -u NONE -i NONE -l tests/language_lint_spec.lua
-nvim --headless -u NONE -i NONE -l tests/language_settings_spec.lua
-nvim --headless -u NONE -i NONE -l tests/mason_cleanup_spec.lua
-nvim --headless -u NONE -i NONE -l tests/conform_spec.lua
+for spec in pack python ui dap obsidian mason_cleanup \
+  language_tools language_install language_settings language_treesitter; do
+  nvim --headless -u NONE -i NONE -l "tests/${spec}_spec.lua" || echo "Falló: $spec"
+done
 ```
 
-`tests/language_lint_spec.lua` necesita nvim-lint en el `runtimepath` y
-`tests/conform_spec.lua` la variable `CONFORM_RTP` apuntando al checkout de Conform:
+Tres pruebas necesitan un plugin instalado. `language_lsp_spec` lo recibe en `LSPCONFIG_RTP`,
+`conform_spec` en `CONFORM_RTP` y `language_lint_spec` en el `runtimepath`:
 
 ```bash
-nvim --headless -u NONE -i NONE \
-  --cmd "set rtp+=$HOME/.local/share/nvim/lazy/nvim-lint" -l tests/language_lint_spec.lua
-CONFORM_RTP="$HOME/.local/share/nvim/lazy/conform.nvim" \
+plugins="$HOME/.local/share/nvim/site/pack/core/opt"
+LSPCONFIG_RTP="$plugins/nvim-lspconfig" \
+  nvim --headless -u NONE -i NONE -l tests/language_lsp_spec.lua
+CONFORM_RTP="$plugins/conform.nvim" \
   nvim --headless -u NONE -i NONE -l tests/conform_spec.lua
+nvim --headless -u NONE -i NONE \
+  --cmd "set rtp+=$plugins/nvim-lint" -l tests/language_lint_spec.lua
 ```
 
-`tests/neovim_language_smoke.lua` y `tests/neovim_web_smoke.lua` son comprobaciones de
-humo que requieren un perfil de Neovim con las herramientas instaladas.
+`mappings_spec` carga la configuración completa y comprueba que `KEYBINDINGS.md` coincida con
+los atajos reales. Se ejecuta desde el directorio de configuración, con los plugins instalados:
+
+```bash
+cd ~/.config/nvim && nvim --headless -u NONE -i NONE -l tests/mappings_spec.lua
+```
+
+Los smoke tests usan herramientas reales:
+
+| Prueba | Necesita |
+| --- | --- |
+| `tests/neovim_language_smoke.lua` | Un perfil con los parsers y las herramientas de Markdown, Python, Typst y Lua. |
+| `tests/neovim_web_smoke.lua` | Lo anterior con `html`, `css` y `javascript` activos. |
+| `tests/neovim_docs_smoke.lua` | `NVIM_APPNAME=nvim-docs` y un perfil limpio, sin el ejecutable de Typst. |
+| `tests/neovim_docs_ui_smoke.lua` | `NVIM_APPNAME=nvim-docs`, los plugins del ZIP portátil y ripgrep, sin servidores LSP. |
+| `tests/neovim_docs_lsp_smoke.lua` | `NVIM_APPNAME=nvim-docs`, los plugins del ZIP portátil y los ejecutables de Markdown Oxide y Tinymist en la carpeta `bin` del directorio de datos. |
+
+```bash
+nvim --headless -i NONE -n -c 'luafile tests/neovim_language_smoke.lua'
+NVIM_APPNAME=nvim-docs \
+  nvim --headless -u init.lua -i NONE -n -l tests/neovim_docs_smoke.lua
+```

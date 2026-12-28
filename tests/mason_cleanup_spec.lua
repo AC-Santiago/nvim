@@ -46,9 +46,12 @@ package.loaded["mason-registry"] = {
 
 local languages = require("configs.languages")
 languages.configs.old_web = {
-    formatters = { "sql-formatter", "ruff", "prettier", "stylua", "leave-installed" },
-    lsp_servers = { "lua_ls", "html" },
-    dap_adapters = { "debugpy" },
+    filetypes = { "old" },
+    format = vim.tbl_map(function(name)
+        return { id = name, package = name }
+    end, { "sql-formatter", "ruff", "prettier", "stylua", "leave-installed" }),
+    lsp = { { id = "lua_ls", package = "lua-language-server" }, { id = "html", package = "html-lsp" } },
+    dap = { { id = "debugpy", package = "debugpy" }, { id = "old-adapter", package = "old-adapter" } },
 }
 local loader = require("utils.lang_loader")
 local cleanup = require("utils.mason_cleanup")
@@ -138,11 +141,17 @@ assert(vim.deep_equal(attempts, { "sqlls" }), "rerun should retry only the packa
 complete("sqlls", true)
 assert(vim.fn.readfile(state)[1] == baseline, "retries should preserve the baseline")
 
-installed["html-lsp"] = true
+installed["old-adapter"] = true
 attempts, notices = {}, {}
 snapshot({ "old_web" })
 loader.manual_cleanup()
-assert(vim.deep_equal(attempts, { "html-lsp" }), "legacy LSP ID should resolve to the Mason package")
+assert(vim.deep_equal(attempts, { "old-adapter" }), "only the adapter that no active profile declares may be removed")
+complete("old-adapter", true)
+
+installed["html-lsp"] = true
+attempts, notices = {}, {}
+loader.manual_cleanup()
+assert(vim.deep_equal(attempts, { "html-lsp" }), "the LSP record should resolve to its Mason package")
 complete("html-lsp", true, nil, true)
 assert(
     contains_notice("Could not uninstall html-lsp"),

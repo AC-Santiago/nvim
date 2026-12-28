@@ -115,7 +115,7 @@ Sidekick Next Edit Suggestions y los detalles de diagnóstico para fallos de pro
 
 ## Actualización y reversión
 
-- La reversión se hace como un conjunto: configuración, `lazy-lock.json`, checkouts de
+- La reversión se hace como un conjunto: configuración, `nvim-pack-lock.json`, checkouts de
   plugins, paquetes y enlaces de Mason, parsers y la línea base de estado de lenguajes.
   Restaurar solo una parte deja el perfil inconsistente.
 - La comprobación se hizo sobre una copia de los datos anteriores, en las rutas de

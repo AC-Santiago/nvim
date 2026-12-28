@@ -177,7 +177,8 @@ vim.system = function(argv, opts, callback)
 end
 ns = lint.get_namespace("oxlint")
 adapter.refresh()
-local web_issue = [=[{"diagnostics":[{"code":"eslint(no-unused-vars)","message":"Unused variable","severity":"error","labels":[{"span":{"line":1,"column":7,"length":6}}]}]}]=]
+local web_issue =
+    [=[{"diagnostics":[{"code":"eslint(no-unused-vars)","message":"Unused variable","severity":"error","labels":[{"span":{"line":1,"column":7,"length":6}}]}]}]=]
 local empty = '{"diagnostics":[]}'
 pending = launch()
 pending({ code = 1, signal = 0, stdout = web_issue })

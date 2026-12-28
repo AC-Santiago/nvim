@@ -1,21 +1,9 @@
 local conform = require("conform")
 local registry = require("utils.language_registry")
 local tools = require("utils.language_tools")
-local typstyle = require("plugins.lang.typst.conform")
+local typstyle = require("utils.language_typstyle")
 local M = {}
 local configured_filetypes = {}
-
-local function settings(profile)
-    local module = "plugins.lang." .. profile .. ".conform"
-    local ok, options = pcall(require, module)
-    if ok then
-        return options
-    end
-    if not tostring(options):find("module '" .. module .. "' not found:", 1, true) then
-        error(options)
-    end
-    return {}
-end
 
 local function unavailable(config)
     -- Conform requires a nonempty command even if the tool became unavailable after its readiness check.
@@ -78,17 +66,15 @@ local function command(record, config, ctx, original)
 end
 
 function M.refresh()
-    local chains, by_formatter, by_profile = {}, {}, {}
+    local chains, by_formatter = {}, {}
     for _, record in ipairs(registry.inventory()) do
         if record.role == "format" then
             local formats = by_formatter[record.id] or {}
             by_formatter[record.id] = formats
             if record.enabled then
-                local ft, profile = record.filetype, record.profile
-                by_profile[profile] = by_profile[profile] or settings(profile)
-                local options = vim.tbl_deep_extend("force", by_profile[profile][record.id] or {}, record.options)
-                options.format = nil
-                formats[ft] = { options = options, record = record }
+                local ft = record.filetype
+                record.options.format = nil
+                formats[ft] = record
                 chains[ft] = chains[ft] or {}
                 chains[ft][#chains[ft] + 1] = record.id
             end
@@ -97,15 +83,15 @@ function M.refresh()
 
     for id, formats in pairs(by_formatter) do
         conform.formatters[id] = function(bufnr)
-            local formatter = formats[vim.bo[bufnr].filetype]
-            if not formatter then
+            local record = formats[vim.bo[bufnr].filetype]
+            if not record then
                 return { inherit = false, command = "/" }
             end
-            local options = vim.deepcopy(formatter.options)
+            local options = vim.deepcopy(record.options)
             local original
             options.command = function(config, ctx)
                 original = original or { cwd = config.cwd, args = config.args, range_args = config.range_args }
-                return command(formatter.record, config, ctx, original)
+                return command(record, config, ctx, original)
             end
             return options
         end

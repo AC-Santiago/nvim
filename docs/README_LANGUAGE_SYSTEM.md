@@ -1,120 +1,120 @@
-# Sistema Modular de Lenguajes para mi configuración de Neovim
+# Sistema de lenguajes
 
-## Descripción
+Cada lenguaje es un archivo de `lua/langs/` que declara sus tipos de archivo, parsers, herramientas y plugins. `lua/configs/languages.lua` decide cuáles están activos. `:LanguageToolsInstall` instala lo que falte.
 
-Cada perfil declara los tipos de archivo y las herramientas que Neovim usa para LSP, formato y lint. Activa los perfiles que necesites y usa `:LanguageToolsInstall` para instalar sus herramientas faltantes.
+El funcionamiento interno está en [ARQUITECTURA.md](./ARQUITECTURA.md#sistema-de-lenguajes).
 
-## Archivos principales
+## Activar o desactivar un lenguaje
 
-- `lua/configs/languages.lua` contiene las opciones de activación y las declaraciones de `configs`. El perfil `base` siempre está activo.
-- `lua/utils/language_registry.lua` reúne las declaraciones en un inventario que consultan Neovim LSP, Conform y nvim-lint. La activación considera los perfiles habilitados.
+1. Edita `lua/configs/languages.lua` y cambia la opción del perfil. Por ejemplo, usa `python = false` para desactivar Python. El perfil `base`, con Lua, siempre está activo.
+2. Reinicia Neovim. Los paquetes instalados permanecen en disco. [Cómo retirarlos](./MASON_CLEANUP_GUIDE.md)
+3. Si activaste un perfil, ejecuta `:LanguageToolsInstall` desde el proyecto.
 
-Cada perfil declara `filetypes` y las listas `lsp`, `format` y `lint` que necesita. Las herramientas se identifican por el `id` de su integración. Usa `package` para indicar el nombre del paquete en Mason u omítelo para una herramienta externa. `bin` indica el nombre del comando en el `PATH` y puede omitirse si la integración ya lo define de forma estática. `options` contiene los ajustes de la integración. Una herramienta con sus propios `filetypes` usa esa lista en lugar de la del perfil.
+El comando usa los ejecutables disponibles y solicita a Mason los paquetes que falten. Varias entradas pueden compartir un paquete: el servidor, el linter y los formateadores de Ruff usan una sola instalación. También compila los parsers que falten, para lo que necesita el CLI de Tree-sitter.
 
-## Cómo usar
+Si indica que una herramienta es externa, instálala con la distribución o el gestor de paquetes correspondiente. Si falla un paquete de Mason, consulta `:MasonLog`, corrige la causa y repite el comando.
 
-### Habilitar o deshabilitar un lenguaje
+## Formato de un perfil
 
-1. Edita `lua/configs/languages.lua` y cambia la opción del perfil. Por ejemplo, usa `python = false` para deshabilitar Python.
-2. Reinicia Neovim para aplicar el cambio. Los paquetes instalados permanecen disponibles en disco.
-3. Después de habilitar un perfil, ejecuta `:LanguageToolsInstall` desde el proyecto si te faltan herramientas.
+El archivo devuelve una tabla. Todos los campos son opcionales salvo `filetypes`.
 
-El comando usa los ejecutables disponibles y solicita a Mason los paquetes faltantes de los perfiles activos. Varias entradas pueden compartir un paquete. Por ejemplo, el servidor, el linter y los formateadores de Ruff usan una sola instalación. Si el comando indica que una herramienta es externa, instálala con la distribución o el gestor de paquetes correspondiente. Para un fallo de Mason, consulta `:MasonLog`, corrige la causa y vuelve a ejecutar `:LanguageToolsInstall`.
+| Campo | Contenido |
+| --- | --- |
+| `filetypes` | Tipos de archivo del lenguaje. |
+| `parsers` | Parsers de Tree-sitter que instala `:LanguageToolsInstall`. |
+| `lsp`, `format`, `lint`, `dap` | Listas de herramientas. |
+| `plugins` | Plugins que se cargan solo con el perfil activo. [Campos de un plugin](./ARQUITECTURA.md#carga-de-plugins) |
 
-### Web opcional en Windows
+Cada herramienta admite estos campos:
 
-Desde PowerShell en Windows x64, comprueba `node --version` y `npm --version`. Activa `html = true`, `css = true` o `javascript = true` en `lua/configs/languages.lua`. El perfil `javascript` también cubre TypeScript. Reinicia, abre un archivo del proyecto y ejecuta `:LanguageToolsInstall`. Mason instala los servidores, Prettier y Oxlint que correspondan a los perfiles habilitados. Las herramientas Node ya instaladas necesitan Node para ejecutarse. npm se usa para instalar con Mason.
+| Campo | Contenido |
+| --- | --- |
+| `id` | Nombre en su integración: nvim-lspconfig, Conform o nvim-lint. En `dap` solo identifica la entrada. |
+| `package` | Paquete de Mason. Sin él, la herramienta es externa. |
+| `bin` | Comando en el `PATH`. Puede omitirse si la integración ya lo define como texto fijo. En `dap` es obligatorio. |
+| `options` | Ajustes que se combinan con los de la integración. |
+| `filetypes` | Sustituye a los del perfil para esa herramienta. |
+| `executable` | Ruta absoluta que tiene prioridad sobre el `PATH`. |
+| `install` | Con `false`, Mason no la instala. |
+| `owner` | Plugin que gestiona el servidor en lugar de Neovim, como `rustaceanvim`. |
 
-Si una herramienta de Mason necesita reparación, consulta `:MasonLog` y reinstala el paquete desde `:Mason`, o configura la entrada externa de esa herramienta. Instala el paquete npm en un directorio de confianza fuera de los proyectos y agrega una asignación antes de `return M` en `lua/configs/languages.lua`.
+Los servidores se lanzan con un `cmd` en forma de lista. Si nvim-lspconfig lo define como función, declara la lista en `options.cmd`, como en `lua/langs/html.lua`.
 
-```lua
-M.windows_web_entries.prettier = [[C:/Herramientas/Web/node_modules/prettier/bin/prettier.cjs]]
-```
+## Agregar un lenguaje
 
-Usa como clave `html`, `cssls`, `vtsls`, `prettier` u `oxlint`. El valor es la ruta absoluta al archivo Node indicado en el campo `bin` del paquete. Una asignación de Prettier aplica a todos sus usos habilitados. Reinicia y usa `:LanguageToolsInstall` para revisar el estado. Las demás herramientas conservan su propia selección. Para volver a Mason, elimina la asignación, reinicia y ejecuta el comando otra vez. Si falta Node o npm, corrige el requisito y repite el comando.
+Este ejemplo agrega Go. Instala la distribución de Go y comprueba que `go` y `gofmt` estén en el `PATH` de Neovim.
 
-Para verificar la integración sin un proyecto propio, prepara un perfil desechable con un `NVIM_APPNAME` único, activa los tres perfiles y aprovisiona las herramientas. Desde la raíz del repositorio ejecuta el smoke del proyecto web incorporado.
+1. Crea `lua/langs/go.lua`.
 
-```powershell
-nvim --headless -i NONE -n -c 'luafile tests/neovim_web_smoke.lua'
-```
+   ```lua
+   return {
+       filetypes = { "go" },
+       parsers = { "go" },
+       lsp = {
+           {
+               id = "gopls",
+               package = "gopls",
+               options = {
+                   root_markers = { "go.work", "go.mod", ".git" },
+                   settings = { gopls = { hints = { assignVariableTypes = true } } },
+               },
+           },
+       },
+       format = { { id = "gofmt" } },
+   }
+   ```
 
-El smoke comprueba conexión de HTML, CSS y VTSLS, navegación en TypeScript, salida de Prettier y publicación y limpieza de diagnósticos de Oxlint. El [plan de verificación](designs/neovim-windows-web-rust.md#web-fixture-and-native-acceptance) detalla la prueba de instalación en la misma sesión y la recuperación con Prettier externo. Para paridad, ejecuta el mismo smoke en Linux con los perfiles habilitados y el mismo lockfile.
+2. Actívalo en `lua/configs/languages.lua`, junto a los demás. El nombre debe coincidir con el del archivo.
 
-La aceptación en Windows 11 nativo comprobó la conexión de HTML en la misma sesión después de instalar con Mason y el smoke web con Prettier 3.10.1 y Oxlint 1.96.0. El usuario también confirmó la repetición con Prettier externo y el regreso a Mason. En Linux pasaron el smoke web y las siete pruebas focalizadas.
+   ```lua
+   go = true,
+   ```
 
-### Lua Language Server
+3. Reinicia Neovim, ejecuta `:LanguageToolsInstall` y abre un archivo `.go`.
 
-El perfil `base` incluye Lua LS y StyLua. Desde un proyecto, ejecuta `:LanguageToolsInstall` si faltan, abre un archivo `.lua` y consulta `:LspInfo`. Usa `gd` sobre una referencia para comprobar la navegación. Lua LS busca primero la `.luarc.json` o `.luarc.jsonc` más cercana, después los marcadores de lint o formato y por último `.git`. En Linux, Luacheck se instala por separado y aporta diagnósticos de lint.
+`gopls` usa los marcadores de raíz de la declaración y ofrece sugerencias de tipos de variables, que se muestran con `<leader>ih`. `gofmt` proviene de la distribución de Go y Conform lo usa al guardar. El ajuste `assignVariableTypes` se verificó con gopls 0.24.0, antes de pasar a este formato de archivo. [Opciones de gopls](https://go.dev/gopls/inlayHints)
 
-Si la raíz elegida abarca tu directorio de datos de Neovim y la ruta de Mason se rechaza como local al proyecto, abre Neovim desde el proyecto con una raíz propia. Para conservar esa raíz amplia, declara el `executable` absoluto de un Lua LS de confianza en `configs.base.lsp`.
+Para depurar, declara el adaptador en `dap` y configúralo en `lua/configs/dap/<nombre>.lua`. Ese archivo se carga solo cuando el perfil está activo. `lua/configs/dap/python.lua` sirve de ejemplo.
 
-### Agregar un linter a Python en Linux
+## Agregar un linter a Python en Linux
 
-Añade la entrada de Pylint a la lista `configs.python.lint` existente.
+Añade Pylint a la lista `lint` de `lua/langs/python.lua`.
 
 ```lua
 lint = {
-    { id = "ruff", package = "ruff", bin = "ruff" },
+    {
+        id = "ruff",
+        package = "ruff",
+        bin = "ruff",
+        options = { root_markers = { "pyproject.toml", "ruff.toml", ".ruff.toml" } },
+    },
     { id = "pylint", package = "pylint", bin = "pylint" },
 },
 ```
 
-Reinicia Neovim y ejecuta `:LanguageToolsInstall`. En Windows, Ruff sigue usando su lanzador nativo para Python.
+Reinicia Neovim y ejecuta `:LanguageToolsInstall`. En Windows solo se ejecutan Ruff y Oxlint, así que esta entrada no tiene efecto allí.
 
-### Agregar un lenguaje con herramientas existentes
+## Lua Language Server
 
-Este ejemplo habilita Go con una declaración. Instala la distribución de Go y comprueba que `go` y `gofmt` estén en el `PATH` de Neovim. Añade el bloque a `lua/configs/languages.lua` antes de `return M`.
+El perfil `base` incluye Lua LS y StyLua. Desde un proyecto, ejecuta `:LanguageToolsInstall` si faltan, abre un archivo `.lua` y consulta `:checkhealth vim.lsp`. Usa `gd` sobre una referencia para comprobar la navegación. Lua LS busca primero su propia configuración, como `.luarc.json` o `.luarc.jsonc`, después los marcadores de lint o formato y por último `.git`. En Linux, Luacheck se instala por separado y aporta los diagnósticos.
 
-```lua
-M.go = true
-M.configs.go = {
-    filetypes = { "go" },
-    lsp = {
-        {
-            id = "gopls",
-            package = "gopls",
-            options = {
-                root_markers = { "go.work", "go.mod", ".git" },
-                settings = { gopls = { hints = { assignVariableTypes = true } } },
-            },
-        },
-    },
-    format = { { id = "gofmt" } },
-}
-```
-
-Reinicia Neovim, ejecuta `:LanguageToolsInstall` y abre un archivo `.go`. `gopls` usa los marcadores de raíz de la declaración y ofrece sugerencias de tipos de variables. Puedes mostrar las sugerencias con `<leader>ih`. `gofmt` proviene de la distribución de Go y Conform lo usa al guardar. El ejemplo se verificó con gopls 0.24.0, que usa `assignVariableTypes`. [Opciones de gopls](https://go.dev/gopls/inlayHints)
-
-## Ejecutables externos y Typstyle en Windows
-
-El campo `executable` admite una ruta absoluta a un ejecutable de confianza y tiene prioridad sobre el `PATH`. Úsalo si la primera coincidencia en el `PATH` está dentro del proyecto o apunta a un ejecutable que necesitas reemplazar. Reinicia Neovim después de editar la declaración.
-
-En Windows x64, descarga la versión oficial 0.15.2 de Typstyle y agrega su ruta absoluta a la entrada `configs.typst.format`. Mantén `install = not windows` para usar Mason en Linux y el ejecutable externo en Windows. [Archivos oficiales de Typstyle 0.15.2](https://github.com/typstyle-rs/typstyle/releases/expanded_assets/v0.15.2)
-
-```lua
-format = {
-    {
-        id = "typstyle",
-        package = "typstyle",
-        bin = "typstyle",
-        install = not windows,
-        executable = windows and "C:/Herramientas/Typstyle/typstyle-x86_64-pc-windows-msvc.exe" or nil,
-    },
-},
-```
-
-Después de reiniciar, ejecuta `:LanguageToolsInstall` para que Neovim compruebe `typstyle --version`. Abre un archivo `.typ` y consulta `:ConformInfo` para identificar el ejecutable que usa Conform. El acta recoge la aceptación general de Windows. Queda por registrar el SHA-256, la versión y el resultado individual de formato de Typstyle con el smoke. [Pasos para registrar el resultado](CIERRE_MODERNIZACION.md#ejecutar-la-aceptación-en-powershell) · [Cierre EGM](CIERRE_MODERNIZACION.md#cierre-egm)
+Si la raíz elegida abarca tu directorio de datos de Neovim y la ruta de Mason se rechaza como local al proyecto, abre Neovim desde el proyecto con una raíz propia. Para conservar esa raíz amplia, declara el `executable` absoluto de un Lua LS de confianza en la entrada `lua_ls` de `lua/langs/base.lua`.
 
 ## Depuración en Linux
 
-Los perfiles de Linux declaran los paquetes de depuración en `dap_adapters`. Mason DAP gestiona su instalación por separado de `:LanguageToolsInstall`. En Python, `debugpy-adapter` inicia el adaptador y la configuración de lanzamiento elige el intérprete del proyecto, con `/usr/bin/python3` como alternativa. Usa los atajos de DAP para colocar un punto de interrupción e iniciar la sesión. [Atajos de depuración](../README.md#debugging-dap)
+`:LanguageToolsInstall` instala también los adaptadores declarados en `dap`: `debugpy` para Python, `codelldb` para Rust y `js-debug-adapter` para JavaScript y TypeScript.
+
+En Python, el programa se ejecuta con el [intérprete del proyecto](./ARQUITECTURA.md#resolución-del-intérprete-de-python). Si no se encuentra ninguno, debugpy usa el suyo, sin las dependencias de tu proyecto. [Atajos de depuración](../KEYBINDINGS.md#depuración)
 
 ## SQL opcional en Linux
 
-Mason instala `sql-language-server` 1.7.1. Con Node 24.20.0 y `vscode-languageserver-protocol` 3.18.6, el servidor sale con `ERR_PACKAGE_PATH_NOT_EXPORTED`. El formato sigue disponible mediante `sql-formatter`. [Proyecto del servidor SQL](https://github.com/joe-re/sql-language-server)
+Activa `sql = true` en `lua/configs/languages.lua`. El perfil incluye formato, LSP y la interfaz de bases de datos de Dadbod. [Atajos](../KEYBINDINGS.md#bases-de-datos)
 
-Para usar el LSP con esa versión, crea un directorio fuera de tus proyectos SQL, guarda allí este `package.json` y ejecuta `npm install` desde ese directorio.
+El formato usa `sql-formatter` con el dialecto PostgreSQL y los ajustes de `.sqlformatterrc.json`. Se aplica a archivos `sql`, no a `mysql`.
+
+El LSP necesita un paso más. Mason instala `sql-language-server` 1.7.1. Con Node 24.20.0 y `vscode-languageserver-protocol` 3.18.6, el servidor sale con `ERR_PACKAGE_PATH_NOT_EXPORTED`. [Proyecto del servidor SQL](https://github.com/joe-re/sql-language-server)
+
+Para usarlo con esa versión, crea un directorio fuera de tus proyectos SQL, guarda allí este `package.json` y ejecuta `npm install` desde ese directorio.
 
 ```json
 {
@@ -126,4 +126,60 @@ Para usar el LSP con esa versión, crea un directorio fuera de tus proyectos SQL
 }
 ```
 
-Agrega `executable` a la entrada `sqlls` de `configs.sql.lsp` con la ruta absoluta de `node_modules/.bin/sql-language-server` en ese directorio y reinicia Neovim. Esta combinación se verificó hasta la conexión del LSP en un búfer SQL. [Configuración de perfiles](../lua/configs/languages.lua)
+Después agrega la ruta absoluta del ejecutable en `lua/langs/sql.lua` y reinicia Neovim.
+
+```lua
+lsp = {
+    {
+        id = "sqlls",
+        package = "sqlls",
+        bin = "sql-language-server",
+        executable = "/ruta/absoluta/node_modules/.bin/sql-language-server",
+    },
+},
+```
+
+Esta combinación se verificó hasta la conexión del LSP en un búfer SQL.
+
+## Web opcional en Windows
+
+Desde PowerShell en Windows x64, comprueba `node --version` y `npm --version`. Activa `html = true`, `css = true` o `javascript = true` en `lua/configs/languages.lua`. El perfil `javascript` también cubre TypeScript. Reinicia, abre un archivo del proyecto y ejecuta `:LanguageToolsInstall`. Mason instala los servidores, Prettier y Oxlint que correspondan a los perfiles activos. Node hace falta para ejecutar estas herramientas; npm, para instalarlas con Mason.
+
+Si una herramienta de Mason necesita reparación, consulta `:MasonLog` y reinstala el paquete desde `:Mason`, o configura una entrada externa. Para lo segundo, instala el paquete npm en un directorio de confianza fuera de los proyectos y agrega una asignación antes de `return M` en `lua/configs/languages.lua`.
+
+```lua
+M.windows_web_entries.prettier = [[C:/Herramientas/Web/node_modules/prettier/bin/prettier.cjs]]
+```
+
+Usa como clave `html`, `cssls`, `vtsls`, `prettier` u `oxlint`. El valor es la ruta absoluta al archivo Node indicado en el campo `bin` del paquete. Una asignación de Prettier aplica a todos sus usos activos. Reinicia y usa `:LanguageToolsInstall` para revisar el estado. Las demás herramientas conservan su propia selección. Para volver a Mason, elimina la asignación, reinicia y repite el comando. Si falta Node o npm, instálalo y repite el comando.
+
+Para verificar la integración sin un proyecto propio, prepara un perfil desechable con un `NVIM_APPNAME` único, activa los tres perfiles e instala las herramientas. Desde la raíz del repositorio, ejecuta el smoke del proyecto web incorporado.
+
+```powershell
+nvim --headless -i NONE -n -c 'luafile tests/neovim_web_smoke.lua'
+```
+
+El smoke comprueba la conexión de HTML, CSS y VTSLS, la navegación en TypeScript, la salida de Prettier y la publicación y limpieza de diagnósticos de Oxlint. El [plan de verificación](designs/neovim-windows-web-rust.md#web-fixture-and-native-acceptance) detalla la prueba de instalación en la misma sesión y la recuperación con Prettier externo. Para comprobar la paridad, ejecuta el mismo smoke en Linux con los perfiles activos y el mismo lockfile.
+
+La aceptación en Windows 11 nativo es anterior a la base actual. Cubrió la conexión de HTML en la misma sesión después de instalar con Mason, el smoke web con Prettier 3.10.1 y Oxlint 1.96.0, la repetición con Prettier externo y el regreso a Mason. Conviene repetirla en Windows con esta versión.
+
+## Ejecutables externos y Typstyle en Windows
+
+El campo `executable` admite una ruta absoluta a un ejecutable de confianza y tiene prioridad sobre el `PATH`. Úsalo si la primera coincidencia en el `PATH` está dentro del proyecto o apunta a un ejecutable que necesitas reemplazar. Reinicia Neovim después de editar la declaración.
+
+En Windows x64, descarga la versión oficial 0.15.2 de Typstyle y agrega su ruta absoluta en `lua/langs/typst.lua`. Mantén `install = not windows` para usar Mason en Linux y el ejecutable externo en Windows. [Archivos oficiales de Typstyle 0.15.2](https://github.com/typstyle-rs/typstyle/releases/expanded_assets/v0.15.2)
+
+```lua
+format = {
+    {
+        id = "typstyle",
+        package = "typstyle",
+        bin = "typstyle",
+        install = not windows,
+        executable = windows and "C:/Herramientas/Typstyle/typstyle-x86_64-pc-windows-msvc.exe" or nil,
+        options = { root_markers = { "typst.toml" } },
+    },
+},
+```
+
+Después de reiniciar, ejecuta `:LanguageToolsInstall` para que Neovim compruebe `typstyle --version`. Abre un archivo `.typ` y consulta `:ConformInfo` para identificar el ejecutable que usa Conform. El acta recoge la aceptación general de Windows. Queda por registrar el SHA-256, la versión y el resultado individual de formato de Typstyle con el smoke. [Pasos para registrar el resultado](CIERRE_MODERNIZACION.md#ejecutar-la-aceptación-en-powershell) · [Cierre EGM](CIERRE_MODERNIZACION.md#cierre-egm)
