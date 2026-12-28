@@ -4,6 +4,11 @@ Configuración personal de Neovim para Linux y Windows x64 nativo. Usa lo que Ne
 
 Está dedicada a Toby, el perro del autor, y a Halo. Los dos tienen su tema de colores y su dibujo en píxeles en el tablero de inicio y en la barra de estado. Este repositorio unifica también [nvim-Toby](https://github.com/AC-Santiago/nvim-Toby), que antes era una configuración aparte.
 
+| Tema `toby` | Tema `halo` |
+| --- | --- |
+| ![Tablero de inicio con el tema Toby: Toby y el casco del Jefe Maestro en píxeles, el menú y los archivos recientes](docs/img/toby-tablero.png) | ![Tablero de inicio con el tema Halo: los mismos dibujos con el título en dorado y el fondo azul oscuro](docs/img/halo-tablero.png) |
+| ![Código Python con autocompletado, documentación y Toby caminando hacia su hueso en la barra de estado](docs/img/toby-codigo.png) | ![Código Python con el explorador de archivos y el escudo de energía en la barra de estado](docs/img/halo-codigo.png) |
+
 - [Atajos de teclado](KEYBINDINGS.md)
 - [Lenguajes: activar, ajustar y agregar](docs/README_LANGUAGE_SYSTEM.md)
 - [Arquitectura y pruebas](docs/ARQUITECTURA.md)
