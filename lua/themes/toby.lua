@@ -24,49 +24,57 @@ return {
         warn = "#E8B07A",
         error = "#F07A8A",
     },
+    -- Dibujado a partir de sus fotos.
     art = {
-        -- Los tonos del pelaje salen de la foto de Toby.
         colors = {
-            k = "#24140D", -- contorno, ojos y nariz
-            d = "#53392D", -- orejas
-            b = "#8A6244", -- pelaje
-            t = "#DDC39A", -- canela
+            e = "#33251E", -- orejas
+            r = "#80502F", -- puntas de las orejas
+            C = "#B38550", -- coronilla
+            c = "#96703F",
+            b = "#684A34", -- cara
+            m = "#3C2D27", -- hocico
+            t = "#C79D66", -- cejas
+            f = "#CDB286", -- melena
+            h = "#8F6C47",
+            k = "#120F12", -- nariz y pupilas
+            n = "#5B5660",
+            i = "#7A4522", -- iris
             w = "#FFFFFF",
-            p = "#E88A8A", -- lengua
-            P = "#C96A6E",
-            v = "#9CC346", -- collar
-            y = "#F2C94C", -- placa
-            Y = "#C99A2E",
+            g = "#DAD4CA", -- barbilla
+            p = "#DE8590", -- lengua
+            P = "#B9616E",
+            o = "#EC6A2C", -- pañoleta
+            O = "#B4471B",
         },
         sprite = {
-            "......kkkkkkkkkkkkkk......",
-            "....kkbbbbbbbbbbbbbbkk....",
-            "..kkdkbbbbbbttbbbbbbkdkk..",
-            ".kdddkbbbbbbttbbbbbbkdddk.",
-            ".kddddkbbbbbttbbbbbkddddk.",
-            "kdddddkbbbbbttbbbbbkdddddk",
-            "kddddkbttbbbttbbbttbkddddk",
-            "kddddkbbbbbbttbbbbbbkddddk",
-            "kdddkbbkwkbbttbbkwkbbkdddk",
-            "kdddkbbkkkbttttbkkkbbkdddk",
-            "kdddkbbkkkbttttbkkkbbkdddk",
-            "kdddkbbbbbttttttbbbbbkdddk",
-            "kdddkbbbttttkkttttbbbkdddk",
-            "kdddkbbtttkkkkkktttbbkdddk",
-            ".kddkbbtttkkkkkktttbbkddk.",
-            ".kddkbbttttkkkkttttbbkddk.",
-            "..kkkbbtttttkktttttbbkkk..",
-            "....kbbtkttkkkkttktbbk....",
-            ".....kbbtkkppppkktbbk.....",
-            ".....kkbbtkppppktbbkk.....",
-            "....kvkkkkkpPPpkkkkkvk....",
-            "...kvvvvvvvkkkkvvvvvvvk...",
-            "...kbvvvvvvvyyvvvvvvvbk...",
-            "..kbbbbbbbbyYYybbbbbbbbk..",
+            "........cccccccccc........",
+            "..e.ee.cccccccccccc.ee.e..",
+            ".eeeeeeCCccccccccCCeeeeee.",
+            ".eeeeeebCccccccccCbeeeeee.",
+            "eeeeeeebccccccccccbeeeeeee",
+            "reeeeebbbcccbbcccbbbeeeeer",
+            "rreeeebbttbbbbbbttbbeeeerr",
+            ".rreeebtttbbbbbbtttbeeerr.",
+            ".rrefhtwkktbbbbtwkkthferr.",
+            "..rfehtkiktbmmbtkikthefr..",
+            "...fehbtttbmmmmbtttbhef...",
+            "..ffehbbtbmmmmmmbtbbheff..",
+            "..fhehbbmmmkkkkmmmbbhehf..",
+            ".ffhehbmmmknkkkkmmmbhehff.",
+            ".fhfhhbmmmkkkkkkmmmbhhfhf.",
+            ".fhfhhbmmmmkkkkmmmmbhhfhf.",
+            ".ffhfhbmmggmkkmggmmbhfhff.",
+            "..fhfhbgkgggkkgggkgbhfhf..",
+            "..ffhhbggkkkkkkkkggbhhff..",
+            "...fhhhbgggppppgggbhhhf...",
+            "...ffhhhbggpPPpggbhhhff...",
+            "..oofffhhbbbbbbbbhhfffoo..",
+            "..oooooofffhhhhfffoooooo..",
+            "..fOooooooooooooooooooOf..",
         },
         emblem = {
-            "ddbttbdd",
-            "dbkttkbd",
+            "erccccre",
+            "fktmmtkf",
         },
     },
     title = {
