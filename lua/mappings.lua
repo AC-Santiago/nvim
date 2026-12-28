@@ -56,7 +56,18 @@ map("n", "<S-Tab>", "<cmd>bprevious<CR>", { desc = "Búfer anterior" })
 map("n", "<leader>x", function()
     if vim.bo.buftype == "terminal" then
         -- Snacks.bufdelete mataría el proceso; oculta sigue disponible en <leader>pt.
-        vim.cmd(vim.bo.buflisted and "set nobuflisted | enew" or "hide")
+        if vim.bo.buflisted or not pcall(vim.cmd.hide) then
+            vim.cmd("set nobuflisted | enew")
+        end
+    elseif vim.bo.filetype == "oil" and vim.bo.modified then
+        -- Oil guarda de forma asíncrona: cerrar antes perdería los cambios.
+        require("oil").save({}, function(err)
+            if not err then
+                Snacks.bufdelete()
+            elseif err ~= "Canceled" then
+                vim.notify(err, vim.log.levels.ERROR)
+            end
+        end)
     else
         Snacks.bufdelete()
     end
@@ -268,7 +279,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
         for _, item in ipairs({
             { "gd", lsp.definition, "Ir a la definición" },
             { "gD", lsp.declaration, "Ir a la declaración" },
-            { "gr", lsp.references, "Referencias", nowait = true },
+            { "gr", lsp.references, "Referencias" },
             { "gi", lsp.implementation, "Implementaciones" },
             { "gai", Snacks.picker.lsp_incoming_calls, "Llamadas entrantes" },
             { "gao", Snacks.picker.lsp_outgoing_calls, "Llamadas salientes" },
@@ -283,7 +294,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
             { "<leader>wr", lsp.remove_workspace_folder, "Quitar carpeta del proyecto" },
             { "<leader>wl", "<cmd>lua vim.print(vim.lsp.buf.list_workspace_folders())<CR>", "Carpetas del proyecto" },
         }) do
-            map(item.mode or "n", item[1], item[2], { buf = event.buf, nowait = item.nowait, desc = item[3] })
+            map(item.mode or "n", item[1], item[2], { buf = event.buf, desc = item[3] })
         end
     end,
 })

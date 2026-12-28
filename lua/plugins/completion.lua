@@ -24,16 +24,6 @@ local function label_spelling(_, items)
     return items
 end
 
-local function spelling_before_buffer(a, b)
-    if a.source_id == "spell" and b.source_id == "spell" then
-        return require("blink.cmp.fuzzy.sort").label(a, b)
-    elseif a.source_id == "spell" and b.source_id == "buffer" then
-        return true
-    elseif a.source_id == "buffer" and b.source_id == "spell" then
-        return false
-    end
-end
-
 local function kind_icon(ctx)
     if ctx.source_id == "spell" then
         return ctx.item.preselect and "✓" or "📝"
@@ -63,19 +53,21 @@ local function setup()
             ["<CR>"] = { "accept", "fallback" },
             ["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
             ["<S-Tab>"] = { "select_prev", "snippet_backward", "fallback" },
+            -- `fallback` deja pasar la tecla al menú nativo de la consola de depuración.
+            ["<C-n>"] = { "select_next", "fallback" },
+            ["<C-p>"] = { "select_prev", "fallback" },
             -- Lo encadena lua/mappings.lua con las sugerencias de Copilot.
             ["<C-y>"] = false,
         },
-        fuzzy = {
-            implementation = "prefer_rust",
-            sorts = { spelling_before_buffer, "score", "kind", "label" },
-        },
+        fuzzy = { implementation = "prefer_rust", sorts = { "score", "kind", "label" } },
         sources = {
             -- spell y dadbod se desactivan solos sin 'spell' y fuera de SQL.
             default = { "lsp", "path", "snippets", "buffer", "spell", sql and "dadbod" or nil },
             per_filetype = { ["dap-repl"] = { "omni" }, dapui_watches = { "omni" } },
             providers = {
                 snippets = { name = "Snippet" },
+                -- Las palabras del búfer van siempre después de la ortografía.
+                buffer = { score_offset = -100 },
                 omni = { name = "DAP" },
                 spell = {
                     name = "Spell",

@@ -1,4 +1,4 @@
-if vim.env.NVIM_APPNAME == "nvim-docs" then
+if vim.env.NVIM_APPNAME == "nvim-docs" or not require("configs.languages").is_enabled("rust") then
     return
 end
 

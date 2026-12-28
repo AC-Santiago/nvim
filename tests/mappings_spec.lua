@@ -33,6 +33,7 @@ end
 
 dofile("init.lua")
 vim.api.nvim_exec_autocmds("LspAttach", { buffer = 0, data = { client_id = 0 } })
+require("configs.languages").rust = true
 vim.cmd.source("after/ftplugin/rust.lua")
 vim.keymap.set = set
 assert(#repeated == 0, "Atajos definidos dos veces: " .. vim.inspect(repeated))

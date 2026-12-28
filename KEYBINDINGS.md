@@ -90,7 +90,7 @@ Salvo `<leader>fm`, `<leader>/` y `<leader>ds`, los atajos de esta tabla existen
 | --- | --- | --- |
 | `gd` | Normal | Ir a la definición |
 | `gD` | Normal | Ir a la declaración |
-| `gr` | Normal | Referencias |
+| `gr` | Normal | Referencias (tras una breve pausa: `grn`, `gra` y demás nativos también funcionan) |
 | `gi` | Normal | Implementaciones |
 | `gai` | Normal | Llamadas entrantes |
 | `gao` | Normal | Llamadas salientes |
