@@ -70,8 +70,9 @@ local function diagnostics(buffer)
 end
 
 local function progress()
-    local status = vim.ui.progress_status()
-    return status ~= "" and "%$DiagnosticInfo$" .. status .. "%* " or ""
+    -- Neovim 0.12 devuelve el «%» ya escapado; 0.13, no.
+    local status = escape((vim.trim(vim.ui.progress_status()):gsub("%%%%", "%%")))
+    return status ~= "" and "%$DiagnosticInfo$" .. status .. "%*  " or ""
 end
 
 local function clients(buffer)
