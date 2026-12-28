@@ -1,5 +1,8 @@
 local M = {}
 local api = vim.api
+local pixel = require("ui.pixel")
+local themes = require("themes")
+local track_length = 10
 
 local modes = {
     n = { "NORMAL", "Function" },
@@ -21,9 +24,17 @@ local function escape(text)
     return (text:gsub("%%", "%%%%"))
 end
 
+pixel.define("StatusLineMode", { reverse = true, bold = true })
+
+local emblems = vim.defaulttable(function(art)
+    return vim.iter(pixel.lines(art.emblem, art.colors)[1]):fold("", function(text, part)
+        return text .. (part.hl and "%$" .. part.hl .. "$" or "") .. part[1] .. "%*"
+    end)
+end)
+
 local function mode()
     local name, group = unpack(modes[api.nvim_get_mode().mode:sub(1, 1)])
-    return ("%%#TabLineSel#%%$%s$ %s %%*"):format(group, name)
+    return ("%%$%s$\u{e0b6}%%$StatusLineMode$%s%%*%%$%s$\u{e0b4}%%*"):format(group, name, group)
 end
 
 local function file(buffer)
@@ -70,12 +81,35 @@ local function clients(buffer)
     local names = vim.tbl_map(function(client)
         return client.name
     end, vim.lsp.get_clients({ bufnr = buffer }))
-    return #names > 0 and ("%%$DiagnosticOk$\u{f085}  %s%%*  "):format(escape(table.concat(names, " "))) or ""
+    local icon = themes.current().lsp_icon
+    return #names > 0 and ("%%$DiagnosticOk$%s %s%%*  "):format(icon, escape(table.concat(names, " "))) or ""
+end
+
+---Avance por el archivo, dibujado con los iconos del tema.
+local function track(window)
+    if vim.o.columns < 100 then
+        return ""
+    end
+    local line, last = vim.fn.line(".", window), vim.fn.line("$", window)
+    local style = themes.current().track
+    local position = math.floor((line - 1) / math.max(last - 1, 1) * (track_length - 1))
+    return ("%%$%s$%s%s%s%%*%%$NonText$%s%%*%%$%s$%s%%*  "):format(
+        style.group,
+        style.start or "",
+        style.before:rep(position),
+        style.at,
+        style.after:rep(track_length - 1 - position),
+        style.group,
+        style.finish or ""
+    )
 end
 
 function M.render()
     local buffer = api.nvim_win_get_buf(vim.g.statusline_winid)
     return table.concat({
+        " ",
+        emblems[themes.current().art],
+        " ",
         mode(),
         file(buffer),
         "%<",
@@ -84,6 +118,7 @@ function M.render()
         progress(),
         diagnostics(buffer),
         clients(buffer),
+        track(vim.g.statusline_winid),
         "Ln %l, Col %v ",
     })
 end

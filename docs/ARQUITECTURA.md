@@ -84,7 +84,7 @@ La depuración de Python usa la misma función.
 | `lua/configs/dap/` | Interfaz de depuración y adaptadores por lenguaje. |
 | `lua/utils/` | Registro de lenguajes, resolución de ejecutables, instalación, LSP, intérprete de Python y limpieza de Mason. |
 | `lua/ui/` | Inicio de la interfaz, tablero, barra de estado y pestañas. |
-| `colors/toby.lua`, `lua/toby/` | Tema por defecto: paleta y grupos de resaltado. |
+| `colors/`, `lua/themes/` | Temas `toby` y `halo`: paleta, dibujos, iconos y grupos de resaltado. |
 | `lua/profiles/` | Perfil `nvim-docs`. |
 | `lsp/` | Definiciones nativas `vim.lsp.Config` de `markdown_oxide` y `tinymist`. |
 | `after/ftplugin/` | Ajustes por tipo de archivo (Markdown, Rust, Typst y consola de depuración). |
@@ -302,21 +302,36 @@ Tree-sitter no necesita estos scripts: se activa para todos los tipos de archivo
 
 - **Mensajes**: activa `vim._core.ui2`, la interfaz experimental de Neovim para mensajes y
   línea de comandos. Si falla, queda la clásica.
-- **Barra de estado** (`statusline.lua`): modo, archivo, rama y cambios de Git, progreso y
-  clientes LSP, diagnósticos y posición.
+- **Barra de estado** (`statusline.lua`): emblema del tema, modo, archivo, rama y cambios de
+  Git, progreso y clientes LSP, diagnósticos, avance por el archivo (desde 100 columnas) y
+  posición.
 - **Pestañas** (`tabline.lua`): los búferes en el mismo orden que `:bnext`, seleccionables con
   el ratón, y las páginas de pestañas si hay más de una.
-- **Tablero** (`dashboard.lua`): atajos, archivos recientes y la
-  [foto opcional](../README.md#foto-en-el-tablero).
+- **Tablero** (`dashboard.lua`): los dibujos de Toby y del Jefe Maestro, atajos, archivos
+  recientes y la [foto opcional](../README.md#foto-en-el-tablero). Si no caben los dibujos,
+  muestra solo el nombre del tema.
 
 snacks.nvim aporta el buscador, el explorador, las notificaciones, las entradas de texto, las
 guías de sangría, el resaltado de referencias y la columna de signos.
 
-### Tema
+### Temas
 
-El tema por defecto es `toby`. `lua/toby/palette.lua` define los colores y
-`lua/toby/highlights.lua`, los grupos que difieren de los enlaces por defecto de Neovim y de
-cada plugin. El perfil `nvim-docs` usa el mismo tema.
+El tema por defecto es `toby` y `halo` es el otro. Cada uno es un archivo de `lua/themes/`:
+
+| Campo | Contenido |
+| --- | --- |
+| `palette` | Colores de la interfaz y la sintaxis. |
+| `art` | `colors` asigna un color a cada letra; `sprite` es el dibujo del tablero y `emblem`, el de la barra. |
+| `title` | Letras grandes del tablero. |
+| `lsp_icon`, `track` | Icono de los servidores LSP y avance por el archivo en la barra de estado. |
+
+`lua/themes/highlights.lua` convierte cualquier paleta en grupos de resaltado: solo los que
+difieren de los enlaces por defecto de Neovim y de cada plugin. Para agregar un tema, crea su
+archivo, regístralo en `lua/themes/init.lua` y añade `colors/<nombre>.lua`.
+
+`lua/ui/pixel.lua` dibuja dos píxeles por celda con medios bloques: cada letra es un píxel y el
+punto es transparente. Los dibujos necesitan un número par de filas. Con un tema ajeno, la
+barra y el tablero usan los de Toby. El perfil `nvim-docs` usa el tema `toby`.
 
 El selector de temas guarda la elección confirmada en `theme.txt`, dentro del directorio de
 datos. Al arrancar se restaura; si el tema guardado no existe, se usa `toby`.

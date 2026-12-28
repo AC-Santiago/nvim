@@ -45,7 +45,7 @@ end
 
 vim.cmd.edit(vim.fn.fnameescape(root .. "/100%.lua"))
 local first = api.nvim_get_current_buf()
-assert(statusline():match("^ NORMAL   %* 100%%%.lua%s+Ln 0, Col 1 $"), statusline())
+assert(statusline():match("^ [▀▄█]+ \u{e0b6}NORMAL\u{e0b4}  %* 100%%%.lua%s+Ln 0, Col 1 $"), statusline())
 
 vim.b.gitsigns_status_dict = { head = "main", added = 2, changed = 0, removed = 1 }
 local get_clients = vim.lsp.get_clients
@@ -73,6 +73,50 @@ api.nvim_exec_autocmds("LspProgress", {
     data = { client_id = 1, params = { token = "t", value = { kind = "end", title = "Index" } } },
 })
 assert(not statusline():find("40%", 1, true), "finished progress disappears")
+
+vim.o.columns = 120
+vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(("\n"):rep(10), "\n"))
+vim.cmd.colorscheme("halo")
+assert(statusline():find("\u{f0498} " .. ("▄"):rep(10), 1, true), statusline())
+vim.cmd.colorscheme("toby")
+local function dog()
+    local before, after = statusline():match("([·]*)\u{f0a44}([·]*) \u{f00b9}")
+    return #before / #"·", #after / #"·"
+end
+assert(vim.deep_equal({ dog() }, { 0, 9 }), "the dog starts at the first line")
+vim.cmd("normal! G")
+assert(vim.deep_equal({ dog() }, { 9, 0 }), "the dog reaches the bone at the last line")
+vim.o.columns = 80
+assert(not statusline():find("\u{f0a44}", 1, true), "narrow windows hide the track")
+
+local pixel = require("ui.pixel")
+local red, blue = "#FF0000", "#0000FF"
+local drawing = pixel.lines({ "rrr..", "rb..r" }, { r = red, b = blue })
+assert(#drawing == 1 and vim.iter(drawing[1])
+    :map(function(part)
+        return part[1]
+    end)
+    :join("|") == "█|▀|▀| |▄")
+local function colors(index)
+    return api.nvim_get_hl(0, { name = drawing[1][index].hl })
+end
+assert(colors(2).fg == 0xFF0000 and colors(2).bg == 0x0000FF)
+vim.cmd.colorscheme("default")
+assert(colors(2).bg == 0x0000FF and not colors(3).bg, "the drawings survive a theme change")
+
+for _, name in ipairs({ "toby", "halo" }) do
+    local art = require("themes")[name].art
+    for kind, size in pairs({ sprite = { 26, 24 }, emblem = { 8, 2 } }) do
+        assert(#art[kind] == size[2], name .. " " .. kind)
+        for _, row in ipairs(art[kind]) do
+            assert(#row == size[1], name .. " " .. row)
+            for key in row:gmatch("[^.]") do
+                assert(art.colors[key], name .. " has no color for " .. key)
+            end
+        end
+    end
+end
+vim.cmd.colorscheme("toby")
 
 vim.o.hidden = true
 vim.cmd.edit(root .. "/uno/init.lua")

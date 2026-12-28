@@ -2,7 +2,7 @@
 
 Configuración personal de Neovim para Linux y Windows x64 nativo. Usa lo que Neovim ya trae (`vim.pack`, LSP, Tree-sitter, diagnósticos) y suma pocos plugins.
 
-Está dedicada a Toby, el perro del autor. Le da nombre al tema por defecto y, si agregas su foto, aparece en el tablero de inicio. Este repositorio unifica también [nvim-Toby](https://github.com/AC-Santiago/nvim-Toby), que antes era una configuración aparte.
+Está dedicada a Toby, el perro del autor, y a Halo. Los dos tienen su tema de colores y su dibujo en píxeles en el tablero de inicio y en la barra de estado. Este repositorio unifica también [nvim-Toby](https://github.com/AC-Santiago/nvim-Toby), que antes era una configuración aparte.
 
 - [Atajos de teclado](KEYBINDINGS.md)
 - [Lenguajes: activar, ajustar y agregar](docs/README_LANGUAGE_SYSTEM.md)
@@ -52,9 +52,21 @@ Python, Rust, Typst y Markdown vienen activos; Rust solo fuera de Windows. Lua s
 
 En Windows no se cargan Copilot, Sidekick, la depuración, las imágenes ni la vista previa de Typst en el navegador. [Diferencias en Windows](docs/ARQUITECTURA.md#diferencias-en-windows)
 
+### Temas
+
+`toby` es el tema por defecto y `halo`, la alternativa. Se cambian con `<leader>th` y la elección se recuerda. Cada uno trae:
+
+| | `toby` | `halo` |
+| --- | --- | --- |
+| Colores | Verdes de su cama y tonos de su pelaje | Azul del HUD, verde de la armadura y dorado del visor |
+| Emblema en la barra | La cara de Toby | El casco del Jefe Maestro |
+| Avance por el archivo | Toby camina hacia su hueso | El escudo de energía se carga |
+
+Los dibujos usan bloques de texto con color real, así que funcionan en cualquier terminal moderna. Para ajustar un tema o agregar otro, [mira cómo está hecho](docs/ARQUITECTURA.md#temas).
+
 ### Foto en el tablero
 
-Guarda una imagen PNG en `assets/toby.png`. Git la ignora, así que cada equipo usa la suya. Se muestra si la terminal admite el protocolo de Kitty y la ventana tiene al menos 124 columnas. En otro caso, y siempre en Windows y en Neovide, el tablero muestra el nombre de Toby en texto.
+Guarda una imagen PNG en `assets/toby.png`. Git la ignora, así que cada equipo usa la suya. Se muestra si la terminal admite el protocolo de Kitty y la ventana tiene al menos 124 columnas. En otro caso, y siempre en Windows y en Neovide, el tablero muestra los dibujos.
 
 ### Notas de Obsidian
 
@@ -122,10 +134,10 @@ Neovim abre un búfer con los cambios pendientes. Guárdalo con `:write` para ap
 │   ├── langs/             Un archivo por lenguaje
 │   ├── plugins/           Plugins generales, por área
 │   ├── ui/                Tablero, barra de estado y pestañas
-│   ├── toby/              Paleta y resaltados del tema
+│   ├── themes/            Paleta, dibujos e iconos de cada tema
 │   ├── profiles/          Perfil nvim-docs
 │   └── utils/             Registro, instalación y limpieza de herramientas
-├── colors/toby.lua        Tema por defecto
+├── colors/                Temas toby y halo
 ├── lsp/                   Definiciones propias de servidores
 ├── after/ftplugin/        Ajustes por tipo de archivo
 ├── assets/                Foto del tablero, ignorada por Git
