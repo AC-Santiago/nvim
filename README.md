@@ -18,7 +18,7 @@ Está dedicada a Toby, el perro del autor, y a Halo. Los dos tienen su tema de c
 
 - Neovim 0.12 o posterior.
 - Git.
-- ripgrep.
+- ripgrep. En Windows, [se instala sin administrador](docs/README_LANGUAGE_SYSTEM.md#instalar-ripgrep-y-typst-en-windows-sin-administrador).
 - Tree-sitter CLI 0.26.1 o posterior, con `tar`, `curl` y un compilador de C. En Windows, [prepara MSVC](docs/CIERRE_MODERNIZACION.md#preparar-msvc-para-tree-sitter).
 - Una [Nerd Font](https://www.nerdfonts.com/).
 - Python 3 con `pip`, para las herramientas de Python que instala Mason.

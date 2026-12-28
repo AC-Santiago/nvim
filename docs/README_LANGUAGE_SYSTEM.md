@@ -163,6 +163,28 @@ El smoke comprueba la conexión de HTML, CSS y VTSLS, la navegación en TypeScri
 
 La aceptación en Windows 11 nativo es anterior a la base actual. Cubrió la conexión de HTML en la misma sesión después de instalar con Mason, el smoke web con Prettier 3.10.1 y Oxlint 1.96.0, la repetición con Prettier externo y el regreso a Mason. Conviene repetirla en Windows con esta versión.
 
+## Instalar ripgrep y Typst en Windows sin administrador
+
+Pega esto en PowerShell. Descarga ripgrep, Typst y Typstyle en una carpeta de tu usuario y la agrega a tu `PATH`.
+
+```powershell
+$bin = "$env:LOCALAPPDATA\Programs\bin"
+$tmp = "$env:TEMP\nvim-tools"
+New-Item -ItemType Directory -Force $bin, $tmp | Out-Null
+
+Invoke-WebRequest https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip -OutFile "$tmp\rg.zip"
+Invoke-WebRequest https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-pc-windows-msvc.zip -OutFile "$tmp\typst.zip"
+Invoke-WebRequest https://github.com/typstyle-rs/typstyle/releases/download/v0.15.4/typstyle-x86_64-pc-windows-msvc.exe -OutFile "$bin\typstyle.exe"
+
+'rg', 'typst' | ForEach-Object { Expand-Archive "$tmp\$_.zip" $tmp -Force }
+Get-ChildItem $tmp -Recurse -Include rg.exe, typst.exe | Copy-Item -Destination $bin
+
+$path = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ($path -notlike "*$bin*") { [Environment]::SetEnvironmentVariable('Path', "$path;$bin", 'User') }
+```
+
+Abre una terminal nueva y comprueba `rg --version`, `typst --version` y `typstyle --version`. Con `typstyle` en el `PATH` no hace falta configurar su ruta. Tinymist lo instala `:LanguageToolsInstall`, también en tu carpeta de usuario. Typst y Typstyle necesitan Microsoft Visual C++ Redistributable; ripgrep, no.
+
 ## Ejecutables externos y Typstyle en Windows
 
 El campo `executable` admite una ruta absoluta a un ejecutable de confianza y tiene prioridad sobre el `PATH`. Úsalo si la primera coincidencia en el `PATH` está dentro del proyecto o apunta a un ejecutable que necesitas reemplazar. Reinicia Neovim después de editar la declaración.
