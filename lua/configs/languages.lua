@@ -38,7 +38,12 @@ end
 
 ---Une una lista declarada por cada perfil activo, por ejemplo `parsers` o `plugins`.
 function M.collect(field)
-    return vim.iter(M.active()):map(function(language) return M.configs[language][field] end):flatten():totable()
+    return vim.iter(M.active())
+        :map(function(language)
+            return M.configs[language][field]
+        end)
+        :flatten()
+        :totable()
 end
 
 function M.plugins()

@@ -42,7 +42,9 @@ local function on_event(name, event)
         once = true,
         callback = function()
             if later then
-                vim.schedule(function() M.load(name) end)
+                vim.schedule(function()
+                    M.load(name)
+                end)
             else
                 M.load(name)
             end
@@ -116,7 +118,11 @@ end
 function M.setup()
     local specs = require("configs.languages").plugins()
     local directory = vim.fs.joinpath(vim.fn.stdpath("config"), "lua", "plugins")
-    local files = vim.iter(vim.fs.dir(directory)):map(function(file) return file:match("^(.+)%.lua$") end):totable()
+    local files = vim.iter(vim.fs.dir(directory))
+        :map(function(file)
+            return file:match("^(.+)%.lua$")
+        end)
+        :totable()
     table.sort(files)
     for _, file in ipairs(files) do
         vim.list_extend(specs, require("plugins." .. file))

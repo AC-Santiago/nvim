@@ -18,19 +18,30 @@ fixture("event", {})
 fixture("key", {})
 
 local requested
-vim.pack.add = function(specs) requested = specs end
+vim.pack.add = function(specs)
+    requested = specs
+end
 
 local pack = require("pack")
 local order = {}
 local function track(name)
-    return function() order[#order + 1] = name end
+    return function()
+        order[#order + 1] = name
+    end
 end
 pack.add({
     { "demo/eager", config = track("eager") },
     { "demo/dependency", lazy = true, config = track("dependency") },
     { "demo/command", cmd = "Demo", deps = { "dependency" }, config = track("command") },
     { "demo/event", event = { "User Ready", "InsertEnter" }, config = track("event") },
-    { "demo/key", keys = { { "gz", function() vim.g.key = true end } }, config = track("key") },
+    { "demo/key", keys = { {
+        "gz",
+        function()
+            vim.g.key = true
+        end,
+    } }, config = track(
+        "key"
+    ) },
     { "demo/skipped", cond = false },
 })
 
