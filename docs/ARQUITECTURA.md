@@ -283,6 +283,8 @@ admite. Sus resultados aparecen antes que los del búfer.
   antes de usarlo.
 - Solo se ejecutan los linters Ruff y Oxlint.
 - uv.nvim no activa el entorno `.venv` al abrir Python, porque escribiría un `PATH` inválido.
+- Los atajos de terminal abren PowerShell 7, también la de Microsoft Store, o Windows PowerShell si
+  no está. `:terminal` y `:!` siguen usando `cmd`.
 
 ## Ajustes por tipo de archivo
 

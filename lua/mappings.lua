@@ -209,6 +209,10 @@ map({ "n", "x" }, "<leader>gB", function()
 end, { desc = "Abrir en el navegador" })
 
 local terminals = {}
+local function open_terminal(win)
+    local shell = vim.fn.has("win32") == 1 and require("utils.windows_shell")() or nil
+    return Snacks.terminal.open(nil, { win = win, shell = shell })
+end
 for key, terminal in pairs({
     h = { "horizontal", { position = "bottom", height = 0.3 } },
     v = { "vertical", { position = "right", width = 0.2 } },
@@ -217,14 +221,14 @@ for key, terminal in pairs({
     local name, win = unpack(terminal)
     if key ~= "i" then
         map("n", "<leader>" .. key, function()
-            Snacks.terminal.open(nil, { win = win })
+            open_terminal(win)
         end, { desc = "Nueva terminal " .. name })
     end
     map({ "n", "t" }, "<A-" .. key .. ">", function()
         if terminals[key] and terminals[key]:buf_valid() then
             terminals[key]:toggle()
         else
-            terminals[key] = Snacks.terminal.open(nil, { win = win })
+            terminals[key] = open_terminal(win)
         end
     end, { desc = "Alternar terminal " .. name })
 end
