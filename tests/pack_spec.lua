@@ -34,14 +34,16 @@ pack.add({
     { "demo/dependency", lazy = true, config = track("dependency") },
     { "demo/command", cmd = "Demo", deps = { "dependency" }, config = track("command") },
     { "demo/event", event = { "User Ready", "InsertEnter" }, config = track("event") },
-    { "demo/key", keys = { {
-        "gz",
-        function()
-            vim.g.key = true
-        end,
-    } }, config = track(
-        "key"
-    ) },
+    {
+        "demo/key",
+        keys = { {
+            "gz",
+            function()
+                vim.g.key = true
+            end,
+        } },
+        config = track("key"),
+    },
     { "demo/skipped", cond = false },
 })
 
@@ -54,7 +56,8 @@ assert(vim.deep_equal(vim.g.demo, { "one two", true, 2, 3 }), vim.inspect(vim.g.
 assert(vim.deep_equal(order, { "eager", "dependency", "command" }))
 
 vim.api.nvim_exec_autocmds("User", { pattern = "Other" })
-assert(#order == 3, "patterns filter events")
+pack.load("skipped")
+assert(#order == 3, "patterns filter events and discarded plugins never load")
 vim.api.nvim_exec_autocmds("User", { pattern = "Ready" })
 vim.api.nvim_exec_autocmds("InsertEnter", {})
 assert(#order == 4 and order[4] == "event", "each plugin loads once")

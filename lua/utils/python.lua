@@ -17,33 +17,7 @@ local function windows_python_available(path)
     return ok and result.code == 0
 end
 
-function M.path()
-    local windows = vim.fn.has("win32") == 1
-    local interpreter = windows and "Scripts/python.exe" or "bin/python"
-    local venv_path = vim.env.VIRTUAL_ENV
-    if venv_path and venv_path ~= "" then
-        local venv_python = path_in(venv_path, interpreter)
-        if vim.fn.executable(venv_python) == 1 then
-            return venv_python
-        end
-    end
-
-    local cwd = path_in(vim.fn.getcwd(), ".")
-    for _, venv_dir in ipairs({ ".venv", "venv", ".virtualenv" }) do
-        local directory = cwd
-        while directory do
-            local path = path_in(directory, venv_dir .. "/" .. interpreter)
-            if vim.fn.executable(path) == 1 then
-                return path
-            end
-            local parent = path_in(directory, "..")
-            if parent == directory then
-                break
-            end
-            directory = parent
-        end
-    end
-
+local function from_path(windows)
     local search_cwd = vim.env.NoDefaultCurrentDirectoryInExePath
     if windows then
         vim.env.NoDefaultCurrentDirectoryInExePath = "1"
@@ -58,5 +32,36 @@ function M.path()
         end
     end
 end
+
+---VIRTUAL_ENV, después cada nombre de entorno subiendo desde el directorio actual, y al final PATH.
+function M.path()
+    local windows = vim.fn.has("win32") == 1
+    local interpreter = windows and "Scripts/python.exe" or "bin/python"
+    local active = vim.env.VIRTUAL_ENV
+    if active and active ~= "" then
+        local path = path_in(active, interpreter)
+        if vim.fn.executable(path) == 1 then
+            return path
+        end
+    end
+
+    for _, name in ipairs({ ".venv", "venv", ".virtualenv", "env", ".env" }) do
+        local directory, previous = path_in(vim.fn.getcwd(), "."), nil
+        while directory ~= previous do
+            local path = path_in(directory, name .. "/" .. interpreter)
+            if vim.fn.executable(path) == 1 then
+                return path
+            end
+            directory, previous = path_in(directory, ".."), directory
+        end
+    end
+
+    return from_path(windows)
+end
+
+vim.api.nvim_create_user_command("PythonPath", function()
+    local path = vim.g.python3_host_prog
+    vim.notify(path and ("Python host: " .. path) or "No se encontró un intérprete de Python.", vim.log.levels.INFO)
+end, {})
 
 return M

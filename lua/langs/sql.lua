@@ -1,9 +1,25 @@
+vim.g.db_ui_use_nerd_fonts = 1
+
 return {
     filetypes = { "sql", "mysql" },
     parsers = { "sql" },
     lsp = { { id = "sqlls", package = "sqlls", bin = "sql-language-server" } },
     format = {
-        { id = "sql-formatter", package = "sql-formatter", bin = "sql-formatter", filetypes = { "sql" } },
+        {
+            id = "sql-formatter",
+            package = "sql-formatter",
+            bin = "sql-formatter",
+            filetypes = { "sql" },
+            options = {
+                inherit = "sql_formatter",
+                args = {
+                    "--config",
+                    vim.fn.stdpath("config") .. "/.sqlformatterrc.json",
+                    "--language",
+                    "postgresql",
+                },
+            },
+        },
     },
     plugins = {
         { "tpope/vim-dadbod", cmd = "DB" },

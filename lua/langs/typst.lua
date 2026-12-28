@@ -8,10 +8,21 @@ return {
             id = "tinymist",
             package = "tinymist",
             bin = "tinymist",
-            options = { root_markers = { "typst.toml", ".git" } },
+            options = {
+                root_markers = { "typst.toml", ".git" },
+                on_init = {}, -- conserva los tokens semánticos que el resto de servidores desactiva
+            },
         },
     },
-    format = { { id = "typstyle", package = "typstyle", bin = "typstyle", install = not windows } },
+    format = {
+        {
+            id = "typstyle",
+            package = "typstyle",
+            bin = "typstyle",
+            install = not windows,
+            options = { root_markers = { "typst.toml" } },
+        },
+    },
     plugins = {
         {
             "chomosuke/typst-preview.nvim",

@@ -18,14 +18,21 @@ assert(not find(records, "javascript", "lint", "oxlint", "jsonc"))
 assert(not find(records, "html", "lsp", "html", "xhtml"))
 assert(find(records, "html", "format", "prettier", "xhtml"))
 assert(find(records, "rust", "lsp", "rust_analyzer", "rust").owner == "rustaceanvim")
+assert(find(records, "python", "dap", "debugpy", "python").bin == "debugpy-adapter")
+assert(find(records, "base", "lsp", "copilot", "yaml").package == "copilot-language-server")
 
 languages.go = true
 languages.configs.go = {
     filetypes = { "go" },
     lsp = {
-        { id = "gopls", package = "gopls", bin = "gopls", options = {
-            settings = { gopls = { hints = { assignVariableTypes = true } } },
-        } },
+        {
+            id = "gopls",
+            package = "gopls",
+            bin = "gopls",
+            options = {
+                settings = { gopls = { hints = { assignVariableTypes = true } } },
+            },
+        },
     },
     format = { { id = "gofmt", bin = "gofmt" } },
 }
@@ -64,7 +71,9 @@ assert(not tools.command(implicit, project))
 vim.env.PATH = trusted .. ":" .. path
 assert(tools.command(implicit, project) == good)
 local gofmt = executable(trusted, "gofmt")
-package.preload["conform.formatters.gofmt"] = function() return { command = "gofmt" } end
+package.preload["conform.formatters.gofmt"] = function()
+    return { command = "gofmt" }
+end
 assert(tools.command({ id = "gofmt", role = "format" }, project) == gofmt)
 local gopls = executable(trusted, "gopls")
 vim.lsp.config("gopls", { cmd = { "gopls" } })
@@ -77,18 +86,30 @@ local receipts = {
 }
 for schema, receipt in pairs(receipts) do
     assert(tools.receipt_link({
-        get_schema_version = function() return schema end,
-        get_links = function() return receipt end,
+        get_schema_version = function()
+            return schema
+        end,
+        get_links = function()
+            return receipt
+        end,
     }, "ruff") == "package/ruff.exe")
 end
 assert(not tools.receipt_link(nil, "ruff"))
 assert(not tools.receipt_link({
-    get_schema_version = function() return "2.0" end,
-    get_links = function() return { bin = { ruff = "wrong-key.exe" } } end,
+    get_schema_version = function()
+        return "2.0"
+    end,
+    get_links = function()
+        return { bin = { ruff = "wrong-key.exe" } }
+    end,
 }, "ruff"))
 assert(not tools.receipt_link({
-    get_schema_version = function() return "1.1" end,
-    get_links = function() return { bin = { ruff = "package/ruff.exe" } } end,
+    get_schema_version = function()
+        return "1.1"
+    end,
+    get_links = function()
+        return { bin = { ruff = "package/ruff.exe" } }
+    end,
 }, "ruff"))
 assert(tools.receipt_link({
     schema_version = "1.0",
@@ -124,17 +145,29 @@ local registry_error, receipt_error, lookups = nil, nil, 0
 package.loaded["mason-registry"] = {
     get_package = function(name)
         lookups = lookups + 1
-        if registry_error then error(registry_error) end
+        if registry_error then
+            error(registry_error)
+        end
         return {
-            get_install_path = function() return win_root .. "/mason/packages/" .. name end,
+            get_install_path = function()
+                return win_root .. "/mason/packages/" .. name
+            end,
             get_receipt = function()
-                if receipt_error then error(receipt_error) end
-                return { or_else = function() return package_receipts[name] end }
+                if receipt_error then
+                    error(receipt_error)
+                end
+                return {
+                    or_else = function()
+                        return package_receipts[name]
+                    end,
+                }
             end,
         }
     end,
     is_installed = function(name)
-        if registry_error then error(registry_error) end
+        if registry_error then
+            error(registry_error)
+        end
         return installed[name] == true or vim.fn.isdirectory(win_root .. "/mason/packages/" .. name) == 1
     end,
 }
@@ -145,13 +178,21 @@ local function reset()
 end
 
 local old_has, old_stdpath, old_exepath = vim.fn.has, vim.fn.stdpath, vim.fn.exepath
-vim.fn.has = function(name) return name == "win32" and 1 or old_has(name) end
-vim.fn.stdpath = function(name) return name == "data" and win_root or old_stdpath(name) end
+vim.fn.has = function(name)
+    return name == "win32" and 1 or old_has(name)
+end
+vim.fn.stdpath = function(name)
+    return name == "data" and win_root or old_stdpath(name)
+end
 local implicit_windows_cwd = vim.env.NoDefaultCurrentDirectoryInExePath
 vim.fn.exepath = function(name)
     assert(vim.env.NoDefaultCurrentDirectoryInExePath == "1", "the PATH lookup must ignore the current directory")
     return hits[name] or ""
 end
+
+assert(not vim.iter(registry.inventory()):any(function(record)
+    return record.role == "dap"
+end), "nvim-dap is not loaded on Windows")
 
 -- The native Windows Mason route keeps working.
 local shim_dir = win_root .. "/mason/bin"
@@ -162,8 +203,12 @@ local windows_tool = { id = "ruff", bin = "ruff", package = "ruff" }
 local bin_link = "ruff.exe"
 hits = { ruff = wrapper }
 package_receipts.ruff = {
-    get_schema_version = function() return "2.0" end,
-    get_links = function() return { bin = { ["ruff.cmd"] = bin_link } } end,
+    get_schema_version = function()
+        return "2.0"
+    end,
+    get_links = function()
+        return { bin = { ["ruff.cmd"] = bin_link } }
+    end,
 }
 assert(tools.command(windows_tool, workspace) == native)
 assert(vim.env.NoDefaultCurrentDirectoryInExePath == implicit_windows_cwd)
@@ -226,8 +271,13 @@ end
 
 -- The Mason npm wrapper with a valid receipt, manifest and entry.
 reset()
-mason_package("prettier", "prettier", '{"name":"prettier","version":"3.10.1","bin":"bin/prettier.cjs"}',
-    "bin/prettier.cjs", "prettier")
+mason_package(
+    "prettier",
+    "prettier",
+    '{"name":"prettier","version":"3.10.1","bin":"bin/prettier.cjs"}',
+    "bin/prettier.cjs",
+    "prettier"
+)
 install_receipt("prettier", "2.0", { ["prettier.cmd"] = "node_modules/.bin/prettier.cmd" }, "prettier")
 hits = { prettier = web_wrapper("prettier"), ["node.exe"] = node }
 local resolved, message, status, entry = tools.command(web_tool("prettier"), workspace)
@@ -249,7 +299,13 @@ assert(entry == vim.uv.fs_realpath(win_root .. "/mason/packages/prettier/node_mo
 -- Unsupported receipt schemas are rejected.
 for _, schema in ipairs({ "1.1", "2.1", "3.0" }) do
     reset()
-    mason_package("prettier", "prettier", '{"name":"prettier","bin":"bin/prettier.cjs"}', "bin/prettier.cjs", "prettier")
+    mason_package(
+        "prettier",
+        "prettier",
+        '{"name":"prettier","bin":"bin/prettier.cjs"}',
+        "bin/prettier.cjs",
+        "prettier"
+    )
     install_receipt("prettier", schema, { ["prettier.cmd"] = "node_modules/.bin/prettier.cmd" }, "prettier")
     hits = { prettier = web_wrapper("prettier"), ["node.exe"] = node }
     local path_result, reason, state = tools.command(web_tool("prettier"), workspace)
@@ -287,45 +343,78 @@ assert(entry ~= nil)
 
 -- The npm manifest identity and the command map.
 reset()
-mason_package("html-lsp", "vscode-langservers-extracted",
+mason_package(
+    "html-lsp",
+    "vscode-langservers-extracted",
     '{"name":"vscode-langservers-extracted","bin":{"vscode-html-language-server":"out/node/htmlLanguageServer.js"}}',
-    "out/node/htmlLanguageServer.js", "vscode-html-language-server")
-install_receipt("html-lsp", "2.0",
-    { ["vscode-html-language-server.cmd"] = "node_modules/.bin/vscode-html-language-server.cmd" }, "html-lsp")
+    "out/node/htmlLanguageServer.js",
+    "vscode-html-language-server"
+)
+install_receipt(
+    "html-lsp",
+    "2.0",
+    { ["vscode-html-language-server.cmd"] = "node_modules/.bin/vscode-html-language-server.cmd" },
+    "html-lsp"
+)
 hits = { ["vscode-html-language-server"] = web_wrapper("vscode-html-language-server"), ["node.exe"] = node }
 resolved, message, status, entry = tools.command(web_tool("html"), workspace)
 assert(status == nil, tostring(message))
-assert(entry == vim.uv.fs_realpath(
-    win_root .. "/mason/packages/html-lsp/node_modules/vscode-langservers-extracted/out/node/htmlLanguageServer.js"))
+assert(
+    entry
+        == vim.uv.fs_realpath(
+            win_root
+                .. "/mason/packages/html-lsp/node_modules/vscode-langservers-extracted/out/node/htmlLanguageServer.js"
+        )
+)
 
 reset()
-mason_package("html-lsp", "vscode-langservers-extracted",
+mason_package(
+    "html-lsp",
+    "vscode-langservers-extracted",
     '{"name":"wrong-package","bin":{"vscode-html-language-server":"out/node/htmlLanguageServer.js"}}',
-    "out/node/htmlLanguageServer.js", "vscode-html-language-server")
-install_receipt("html-lsp", "2.0",
-    { ["vscode-html-language-server.cmd"] = "node_modules/.bin/vscode-html-language-server.cmd" }, "html-lsp")
+    "out/node/htmlLanguageServer.js",
+    "vscode-html-language-server"
+)
+install_receipt(
+    "html-lsp",
+    "2.0",
+    { ["vscode-html-language-server.cmd"] = "node_modules/.bin/vscode-html-language-server.cmd" },
+    "html-lsp"
+)
 hits = { ["vscode-html-language-server"] = web_wrapper("vscode-html-language-server"), ["node.exe"] = node }
 path_result, reason, state = tools.command(web_tool("html"), workspace)
 assert(path_result == nil and state == "unavailable", tostring(reason))
 
 -- A string bin is only accepted for the unscoped package name.
 reset()
-mason_package("vtsls", "@vtsls/language-server", '{"name":"@vtsls/language-server","bin":"out/node/main.js"}',
-    "out/node/main.js", "vtsls")
+mason_package(
+    "vtsls",
+    "@vtsls/language-server",
+    '{"name":"@vtsls/language-server","bin":"out/node/main.js"}',
+    "out/node/main.js",
+    "vtsls"
+)
 install_receipt("vtsls", "2.0", { ["vtsls.cmd"] = "node_modules/.bin/vtsls.cmd" }, "vtsls")
 hits = { vtsls = web_wrapper("vtsls"), ["node.exe"] = node }
 path_result, reason, state = tools.command(web_tool("vtsls"), workspace)
 assert(path_result == nil and state == "unavailable", tostring(reason))
 
 reset()
-mason_package("vtsls", "@vtsls/language-server",
-    '{"name":"@vtsls/language-server","bin":{"vtsls":"out/node/main.js"}}', "out/node/main.js", "vtsls")
+mason_package(
+    "vtsls",
+    "@vtsls/language-server",
+    '{"name":"@vtsls/language-server","bin":{"vtsls":"out/node/main.js"}}',
+    "out/node/main.js",
+    "vtsls"
+)
 install_receipt("vtsls", "2.0", { ["vtsls.cmd"] = "node_modules/.bin/vtsls.cmd" }, "vtsls")
 hits = { vtsls = web_wrapper("vtsls"), ["node.exe"] = node }
 resolved, message, status, entry = tools.command(web_tool("vtsls"), workspace)
 assert(status == nil, tostring(message))
-assert(entry == vim.uv.fs_realpath(
-    win_root .. "/mason/packages/vtsls/node_modules/@vtsls/language-server/out/node/main.js"))
+assert(
+    entry
+        == vim.uv.fs_realpath(win_root .. "/mason/packages/vtsls/node_modules/@vtsls/language-server/out/node/main.js")
+)
 
 -- The Node entry stays inside the npm package.
 reset()
@@ -379,7 +468,8 @@ vim.uv.fs_realpath = function(path)
     return original_realpath((path:gsub("^C:/", win_root .. "/")))
 end
 hits = { prettier = web_wrapper("prettier"), ["node.exe"] = node }
-resolved, message, status, entry = tools.command(web_tool("prettier", { node_entry = "C:/external/prettier.cjs" }), workspace)
+resolved, message, status, entry =
+    tools.command(web_tool("prettier", { node_entry = "C:/external/prettier.cjs" }), workspace)
 assert(status == nil, tostring(message))
 assert(resolved == vim.uv.fs_realpath(node))
 assert(entry == vim.uv.fs_realpath(external_entry))
@@ -404,17 +494,21 @@ end
 reset()
 local external_native = script(win_root .. "/external/prettier.exe", "exit 0")
 hits = { prettier = web_wrapper("prettier"), ["node.exe"] = node }
-resolved, message, status, entry = tools.command(web_tool("prettier", { executable = "C:/external/prettier.exe" }), workspace)
+resolved, message, status, entry =
+    tools.command(web_tool("prettier", { executable = "C:/external/prettier.exe" }), workspace)
 assert(status == nil and entry == nil, tostring(message))
 assert(resolved == vim.uv.fs_realpath(external_native))
 
 -- Conflicting explicit choices are rejected.
 reset()
 hits = { prettier = web_wrapper("prettier"), ["node.exe"] = node }
-path_result, reason, state = tools.command(web_tool("prettier", {
-    node_entry = "C:/external/prettier.cjs",
-    executable = "C:/external/prettier.exe",
-}), workspace)
+path_result, reason, state = tools.command(
+    web_tool("prettier", {
+        node_entry = "C:/external/prettier.cjs",
+        executable = "C:/external/prettier.exe",
+    }),
+    workspace
+)
 assert(path_result == nil and state == "external", tostring(reason))
 
 reset()

@@ -16,9 +16,10 @@ local function list(value)
     return type(value) == "table" and value or { value }
 end
 
+---Sin efecto si ya está cargado o si `cond` lo descartó.
 function M.load(name)
-    local plugin = assert(M.plugins[name], "Plugin sin declarar: " .. name)
-    if plugin.loaded then
+    local plugin = M.plugins[name]
+    if not plugin or plugin.loaded then
         return
     end
     plugin.loaded = true

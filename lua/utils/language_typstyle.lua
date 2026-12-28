@@ -1,4 +1,4 @@
-local M = { typstyle = { root_markers = { "typst.toml" } } }
+local M = {}
 local probes = {}
 
 function M.probe(record, workspace, retry, callback)
