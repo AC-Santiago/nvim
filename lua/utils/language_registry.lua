@@ -1,5 +1,13 @@
 local M = {}
-local roles = { "lsp", "format", "lint" }
+
+-- nvim-dap no se carga en Windows: sus adaptadores no deben figurar como faltantes.
+local function active_roles()
+    local roles = { "lsp", "format", "lint" }
+    if vim.fn.has("win32") == 0 then
+        roles[#roles + 1] = "dap"
+    end
+    return roles
+end
 
 local function windows_web_choices(languages, profiles)
     local choices = {}
@@ -13,11 +21,12 @@ local function windows_web_choices(languages, profiles)
     for _, profile in ipairs(profiles) do
         if profile == "base" or languages.is_enabled(profile) then
             local config = languages.get_config(profile)
-            for _, role in ipairs(roles) do
+            for _, role in ipairs(active_roles()) do
                 for _, tool in ipairs(config[role] or {}) do
                     local choice = choices[tool.id]
                     if choice and tool.executable ~= nil then
-                        if choice.node_entry ~= nil
+                        if
+                            choice.node_entry ~= nil
                             or (choice.executable ~= nil and choice.executable ~= tool.executable)
                         then
                             choice.override_conflict = true
@@ -41,7 +50,7 @@ function M.inventory()
     for _, profile in ipairs(profiles) do
         local config = languages.get_config(profile)
         local enabled = profile == "base" or languages.is_enabled(profile)
-        for _, role in ipairs(roles) do
+        for _, role in ipairs(active_roles()) do
             for _, tool in ipairs(config[role] or {}) do
                 local choice = enabled and choices[tool.id] or nil
                 local executable = tool.executable

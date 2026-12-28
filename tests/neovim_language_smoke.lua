@@ -16,10 +16,13 @@ end
 
 local function client(buf, name)
     local server
-    assert(vim.wait(10000, function()
-        server = vim.lsp.get_clients({ bufnr = buf, name = name })[1]
-        return server ~= nil and server.initialized
-    end, 30), name .. " did not attach. Check the executable and :LspInfo.")
+    assert(
+        vim.wait(10000, function()
+            server = vim.lsp.get_clients({ bufnr = buf, name = name })[1]
+            return server ~= nil and server.initialized
+        end, 30),
+        name .. " did not attach. Check the executable and :LspInfo."
+    )
     return server
 end
 
@@ -44,26 +47,37 @@ local function expect_definition(buf, server, line, character, target)
         if found then
             break
         end
-        vim.wait(150, function() return false end)
+        vim.wait(150, function()
+            return false
+        end)
     end
     assert(found, server.name .. " did not resolve definition in " .. target)
 end
 
 local function expect_root(server, expected_file)
-    assert(vim.uv.fs_realpath(server.root_dir or "") == vim.uv.fs_realpath(vim.fs.dirname(expected_file)),
-        ("Unexpected %s root: %s"):format(server.name, tostring(server.root_dir)))
+    assert(
+        vim.uv.fs_realpath(server.root_dir or "") == vim.uv.fs_realpath(vim.fs.dirname(expected_file)),
+        ("Unexpected %s root: %s"):format(server.name, tostring(server.root_dir))
+    )
 end
 
 local function format(buf, wanted, expected)
     local conform = require("conform")
-    assert(vim.wait(6000, function()
-        return vim.tbl_contains(
-            vim.tbl_map(function(item) return item.name end, conform.list_formatters(buf)),
-            wanted
-        )
-    end, 30), "Missing formatter " .. wanted .. ". Check :ConformInfo and :LanguageToolsInstall.")
+    assert(
+        vim.wait(6000, function()
+            return vim.tbl_contains(
+                vim.tbl_map(function(item)
+                    return item.name
+                end, conform.list_formatters(buf)),
+                wanted
+            )
+        end, 30),
+        "Missing formatter " .. wanted .. ". Check :ConformInfo and :LanguageToolsInstall."
+    )
     local err
-    assert(conform.format({ bufnr = buf, lsp_format = "never", timeout_ms = 5000 }, function(failure) err = failure end))
+    assert(conform.format({ bufnr = buf, lsp_format = "never", timeout_ms = 5000 }, function(failure)
+        err = failure
+    end))
     assert(not err, tostring(err))
     assert(vim.deep_equal(api.nvim_buf_get_lines(buf, 0, -1, false), expected), wanted .. " produced unexpected output")
     assert(vim.bo[buf].endofline, wanted .. " removed the final newline")
@@ -81,6 +95,14 @@ local function smoke()
     end
     assert(#parser_errors == 0, "Tree-sitter parser errors:\n" .. table.concat(parser_errors, "\n"))
 
+    local unsaved = edit(fixture("save/first.lua", { "local value   = 1" }), "lua")
+    vim.bo[unsaved].modified = true
+    vim.cmd.write()
+    assert(
+        vim.deep_equal(vim.fn.readfile(api.nvim_buf_get_name(unsaved)), { "local value = 1" }),
+        "The first save must format"
+    )
+
     local marker = fixture("notes/.moxide.toml", {})
     vim.fn.mkdir(vim.fs.joinpath(root, "notes", ".git"), "p")
     local target = fixture("notes/target.md", { "# Target" })
@@ -88,11 +110,16 @@ local function smoke()
     local moxide = client(md, "markdown_oxide")
     expect_root(moxide, marker)
     expect_definition(md, moxide, 2, 4, target)
-    assert(not require("conform").get_formatter_info("dprint", md).available, "dprint accepted a project without dprint.json")
+    assert(
+        not require("conform").get_formatter_info("dprint", md).available,
+        "dprint accepted a project without dprint.json"
+    )
 
-    marker = fixture("project with spaces & tools/pyproject.toml", { "[project]", 'name = "smoke"', 'version = "1.0.0"' })
+    marker =
+        fixture("project with spaces & tools/pyproject.toml", { "[project]", 'name = "smoke"', 'version = "1.0.0"' })
     local library = fixture("project with spaces & tools/library.py", { "def answer():", "    return 42" })
-    local py = edit(fixture("project with spaces & tools/app.py", { "from library import answer", "", "answer()" }), "python")
+    local py =
+        edit(fixture("project with spaces & tools/app.py", { "from library import answer", "", "answer()" }), "python")
     local pyrefly = client(py, "pyrefly")
     expect_root(pyrefly, marker)
     expect_definition(py, pyrefly, 2, 2, library)
@@ -104,11 +131,14 @@ local function smoke()
     vim.bo[py].modified = false
     local lint_buf = edit(fixture("project with spaces & tools/lint.py", { "import os" }), "python")
     local namespace = require("lint").get_namespace("ruff")
-    assert(vim.wait(8000, function()
-        return vim.iter(vim.diagnostic.get(lint_buf, { namespace = namespace })):any(function(item)
-            return item.code == "F401"
-        end)
-    end, 30), "Ruff did not publish F401")
+    assert(
+        vim.wait(8000, function()
+            return vim.iter(vim.diagnostic.get(lint_buf, { namespace = namespace })):any(function(item)
+                return item.code == "F401"
+            end)
+        end, 30),
+        "Ruff did not publish F401"
+    )
 
     marker = fixture("typst/typst.toml", {})
     local typ = edit(fixture("typst/main.typ", { "#let x=1" }), "typst")

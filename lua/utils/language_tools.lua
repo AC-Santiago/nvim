@@ -89,8 +89,12 @@ end
 local function mason_target(tool, wrapper, bin)
     local directory = uv.fs_realpath(vim.fn.stdpath("data") .. "/mason/bin")
     local parent = uv.fs_realpath(vim.fs.dirname(wrapper))
-    if not directory or not parent or path_key(parent) ~= path_key(directory)
-        or vim.fs.basename(wrapper):lower() ~= (bin .. ".cmd"):lower() or not tool.package
+    if
+        not directory
+        or not parent
+        or path_key(parent) ~= path_key(directory)
+        or vim.fs.basename(wrapper):lower() ~= (bin .. ".cmd"):lower()
+        or not tool.package
     then
         return nil, "unsupported Windows wrapper: " .. wrapper
     end
@@ -100,7 +104,7 @@ local function mason_target(tool, wrapper, bin)
     end
 
     local ok, target = pcall(function()
-        local package = require("mason-registry").get_package(tool.package)
+        local package = require("utils.mason_registry")().get_package(tool.package)
         local root = uv.fs_realpath(package:get_install_path())
         local receipt = package:get_receipt():or_else(nil)
         local link = M.receipt_link(receipt, bin)
@@ -115,13 +119,25 @@ local function mason_target(tool, wrapper, bin)
     if ok and target then
         return normalize(target)
     end
-    return nil, "repair the Mason package or set an absolute native executable override for " .. wrapper
-        .. ". If local registry metadata is missing, run :MasonUpdate."
+    return nil,
+        "repair the Mason package or set an absolute native executable override for "
+            .. wrapper
+            .. ". If local registry metadata is missing, run :MasonUpdate."
 end
 
 local function find_on_path(bin, windows)
     if not windows then
-        return vim.fn.exepath(bin)
+        -- uv.nvim antepone el entorno del proyecto y taparía las herramientas de Mason.
+        local path, active = vim.env.PATH, (vim.env.VIRTUAL_ENV or "") .. "/bin"
+        vim.env.PATH = table.concat(
+            vim.tbl_filter(function(directory)
+                return directory ~= active
+            end, vim.split(path or "", ":", { plain = true })),
+            ":"
+        )
+        local found = vim.fn.exepath(bin)
+        vim.env.PATH = path
+        return found ~= "" and found or vim.fn.exepath(bin)
     end
 
     local key = "NoDefaultCurrentDirectoryInExePath"
@@ -274,12 +290,15 @@ end
 -- The Windows web route: explicit override, Mason npm wrapper or the local package state.
 local function resolve_web(tool, spec, workspace)
     if tool.override_conflict then
-        return nil, "conflicting overrides for " .. tool.id .. ": keep one Node entry or one native executable", "external"
+        return nil,
+            "conflicting overrides for " .. tool.id .. ": keep one Node entry or one native executable",
+            "external"
     end
     if tool.node_entry ~= nil then
         if tool.executable ~= nil then
-            return nil, "conflicting overrides for " .. tool.id
-                .. ": keep one Node entry or one native executable", "external"
+            return nil,
+                "conflicting overrides for " .. tool.id .. ": keep one Node entry or one native executable",
+                "external"
         end
         local entry, reason = node_entry(tool, workspace)
         if not entry then
@@ -332,7 +351,8 @@ local function resolve_web(tool, spec, workspace)
             return nil, "not a usable native executable: " .. found, "unavailable"
         end
         if workspace and contains(workspace, resolved) then
-            return nil, "workspace-local executable requires an absolute override: " .. normalize(resolved),
+            return nil,
+                "workspace-local executable requires an absolute override: " .. normalize(resolved),
                 "unavailable"
         end
         return normalize(resolved)
@@ -344,33 +364,41 @@ local function resolve_web(tool, spec, workspace)
         return nil, node_reason, "external"
     end
     local ok, state = pcall(function()
-        return require("mason-registry").is_installed(spec.package)
+        return require("utils.mason_registry")().is_installed(spec.package)
     end)
     if not ok then
-        return nil, "cannot check the Mason package state for " .. spec.package .. ": " .. tostring(state), "unavailable"
+        return nil,
+            "cannot check the Mason package state for " .. spec.package .. ": " .. tostring(state),
+            "unavailable"
     end
     if state then
-        return nil, "repair the Mason package " .. spec.package
-            .. ": the package is installed without a usable " .. command, "unavailable"
+        return nil,
+            "repair the Mason package " .. spec.package .. ": the package is installed without a usable " .. command,
+            "unavailable"
     end
     local original_shell = vim.o.shell
     vim.o.shell = "powershell"
     local npm = find_on_path("npm", true)
     vim.o.shell = original_shell
     if type(npm) ~= "string" or npm == "" then
-        return nil, "npm is required to provision the Mason package " .. spec.package
-            .. ": install Node.js and rerun :LanguageToolsInstall", "external"
+        return nil,
+            "npm is required to provision the Mason package "
+                .. spec.package
+                .. ": install Node.js and rerun :LanguageToolsInstall",
+            "external"
     end
     local npm_resolved = uv.fs_realpath(npm)
     local extension = npm_resolved and npm_resolved:lower():match("%.[%w]+$")
-    if not npm_resolved
+    if
+        not npm_resolved
         or not regular_file(npm_resolved)
         or (extension ~= ".exe" and extension ~= ".cmd" and extension ~= ".bat")
     then
         return nil, "not a usable npm command: " .. npm, "external"
     end
     if workspace and contains(workspace, npm_resolved) then
-        return nil, "put a trusted npm installation outside the workspace first on PATH: " .. normalize(npm_resolved),
+        return nil,
+            "put a trusted npm installation outside the workspace first on PATH: " .. normalize(npm_resolved),
             "external"
     end
     return nil, "not found on PATH: " .. command, "missing"
@@ -402,7 +430,10 @@ function M.resolve(tool, workspace)
     end
 
     local resolved = uv.fs_realpath(path)
-    if not resolved or not (windows and windows_executable(resolved) or not windows and vim.fn.executable(resolved) == 1) then
+    if
+        not resolved
+        or not (windows and windows_executable(resolved) or not windows and vim.fn.executable(resolved) == 1)
+    then
         return nil, "not a usable native executable: " .. path
     end
     return normalize(resolved)

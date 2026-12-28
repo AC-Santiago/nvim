@@ -12,7 +12,5 @@ if vim.env.NVIM_APPNAME == "nvim-docs" then
     return
 end
 
-vim.opt.spell = true
-vim.opt.spelllang = "es"
-
-require("configs.treesitter").start()
+vim.opt_local.spell = true
+vim.opt_local.spelllang = "es"

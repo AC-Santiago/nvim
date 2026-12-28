@@ -2,7 +2,9 @@ vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.opt.rtp:append(assert(vim.env.CONFORM_RTP, "Set CONFORM_RTP to the pinned Conform checkout"))
 
 local conform = require("conform")
-local plugin = require("plugins.conform")
+local plugin = vim.iter(require("plugins.tools")):find(function(spec)
+    return spec[1] == "stevearc/conform.nvim"
+end)
 plugin.config()
 assert(vim.deep_equal(conform.formatters_by_ft.python, { "ruff_fix", "ruff_format", "ruff_organize_imports" }))
 assert(vim.deep_equal(conform.formatters_by_ft.lua, { "stylua" }))
@@ -102,14 +104,16 @@ for _, example in ipairs({ { "a.css", "css" }, { "a.html", "html" }, { "a.jsonc"
         local ctx = runner.build_context(buf, formatter, range or nil)
         local argv = runner.build_cmd("prettier", ctx, formatter)
         assert(argv[1] == prettier and argv[2] == entry, vim.inspect(argv))
-        assert(#vim.tbl_filter(function(arg) return arg == entry end, argv) == 1, vim.inspect(argv))
+        assert(#vim.tbl_filter(function(arg)
+            return arg == entry
+        end, argv) == 1, vim.inspect(argv))
         assert(vim.tbl_contains(argv, workspace .. "/" .. example[1]), vim.inspect(argv))
         assert(vim.tbl_contains(argv, "--range-start=0") == not not range, vim.inspect(argv))
     end
 end
 tools.command = original_command
 
-local probe = require("plugins.lang.typst.conform").probe
+local probe = require("utils.language_typstyle").probe
 local old_has, old_command, old_system = vim.fn.has, tools.command, vim.system
 local launches, complete, rejected = 0, nil, false
 local native = trusted .. "/typstyle.exe"

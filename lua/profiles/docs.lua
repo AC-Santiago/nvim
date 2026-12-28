@@ -49,7 +49,7 @@ function M.setup()
     vim.g.loaded_python3_provider = 0
     vim.g.loaded_ruby_provider = 0
     vim.o.termguicolors = true
-    vim.cmd.colorscheme("docs-toby")
+    vim.cmd.colorscheme("toby")
     setup_language_tools()
     require("profiles.docs_ui").setup(local_plugin)
 end

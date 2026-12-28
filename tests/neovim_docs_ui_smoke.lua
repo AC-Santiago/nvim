@@ -1,8 +1,8 @@
 local api = vim.api
 local uv = vim.uv
 assert(vim.env.NVIM_APPNAME == "nvim-docs")
-assert(package.loaded.lazy == nil and package.loaded.base46 == nil)
-assert(vim.g.colors_name == "docs-toby")
+assert(package.loaded.pack == nil and package.loaded.ui == nil)
+assert(vim.g.colors_name == "toby")
 assert(api.nvim_get_hl(0, { name = "Normal" }).bg == 0x0A110A)
 assert(vim.fn.exists(":Oil") == 2)
 assert(vim.fn.executable("rg") == 1)

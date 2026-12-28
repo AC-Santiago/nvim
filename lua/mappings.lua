@@ -1,188 +1,300 @@
--- add yours here
 local map = vim.keymap.set
 
--- Keymaps nvchad with any maps differents
-map("i", "<C-b>", "<ESC>^i", { desc = "move beginning of line" })
-map("i", "<C-e>", "<End>", { desc = "move end of line" })
-map("i", "<C-h>", "<Left>", { desc = "move left" })
-map("i", "<C-l>", "<Right>", { desc = "move right" })
-map("i", "<C-j>", "<Down>", { desc = "move down" })
-map("i", "<C-k>", "<Up>", { desc = "move up" })
+for key, move in pairs({
+    h = { "<Left>", "izquierda" },
+    j = { "<Down>", "abajo" },
+    k = { "<Up>", "arriba" },
+    l = { "<Right>", "derecha" },
+}) do
+    map("i", "<C-" .. key .. ">", move[1], { desc = "Cursor: " .. move[2] })
+    map("n", "<C-" .. key .. ">", "<C-w>" .. key, { desc = "Ventana: " .. move[2] })
+end
 
-map("n", "<C-h>", "<C-w>h", { desc = "switch window left" })
-map("n", "<C-l>", "<C-w>l", { desc = "switch window right" })
-map("n", "<C-j>", "<C-w>j", { desc = "switch window down" })
-map("n", "<C-k>", "<C-w>k", { desc = "switch window up" })
-
-map("n", "<Esc>", "<cmd>noh<CR>", { desc = "general clear highlights" })
-
-map("n", "<C-s>", "<cmd>w<CR>", { desc = "general save file" })
-map("n", "<C-c>", "<cmd>%y+<CR>", { desc = "general copy whole file" })
-
-map("n", "<leader>n", "<cmd>set nu!<CR>", { desc = "toggle line number" })
-map("n", "<leader>rn", "<cmd>set rnu!<CR>", { desc = "toggle relative number" })
-map("n", "<leader>ch", "<cmd>NvCheatsheet<CR>", { desc = "toggle nvcheatsheet" })
-
+map("i", "<C-b>", "<Esc>^i", { desc = "Ir al inicio de la línea" })
+map("i", "<C-e>", "<End>", { desc = "Ir al final de la línea" })
+map("i", "jk", "<Esc>", { desc = "Salir a modo normal" })
+map("n", ";", ":", { desc = "Línea de comandos" })
+map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Limpiar resaltado de búsqueda" })
+map("n", "<C-s>", "<cmd>write<CR>", { desc = "Guardar archivo" })
+map("n", "<C-c>", "<cmd>%yank +<CR>", { desc = "Copiar todo el archivo" })
+map("n", "<leader>n", "<cmd>set number!<CR>", { desc = "Alternar números de línea" })
+map("n", "<leader>rn", "<cmd>set relativenumber!<CR>", { desc = "Alternar números relativos" })
+map("n", "<leader>/", "gcc", { desc = "Comentar línea", remap = true })
+map("x", "<leader>/", "gc", { desc = "Comentar selección", remap = true })
 map("n", "<leader>fm", function()
+    require("pack").load("conform.nvim")
     require("conform").format({ lsp_format = "fallback" })
-end, { desc = "general format file" })
+end, { desc = "Formatear archivo" })
 
--- global lsp mappings
-map("n", "<leader>ds", vim.diagnostic.setloclist, { desc = "LSP diagnostic loclist" })
-map({ "v", "n" }, "<leader>ca", vim.lsp.buf.code_action, { desc = "LSP code action" })
-map("n", "gr", vim.lsp.buf.references, { desc = "LSP references" })
-map("n", "gi", vim.lsp.buf.implementation, { desc = "LSP implementation" })
-map("n", "<leader>sh", vim.lsp.buf.signature_help, { desc = "LSP signature help" })
-
-if vim.lsp.inlay_hint then
-    map("n", "<leader>ih", function()
-        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
-        vim.notify(vim.lsp.inlay_hint.is_enabled() and "Inlay Hints Enabled" or "Inlay Hints Disabled")
-    end, { desc = "LSP inlay hint toggle" })
+map({ "n", "x" }, "<C-S-v>", '"+P', { desc = "Pegar del portapapeles" })
+map({ "!", "t" }, "<C-S-v>", function()
+    vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
+end, { desc = "Pegar del portapapeles" })
+if vim.g.neovide then
+    map("x", "<C-S-c>", '"+y', { desc = "Copiar al portapapeles" })
+end
+for key, factor in pairs({ ["<C-=>"] = 1.25, ["<C-->"] = 1 / 1.25 }) do
+    map("n", key, function()
+        vim.g.neovide_scale_factor = vim.g.neovide_scale_factor * factor
+    end, { desc = (factor > 1 and "Aumentar" or "Reducir") .. " fuente (Neovide)" })
 end
 
--- tabufline
-map("n", "<leader>b", "<cmd>enew<CR>", { desc = "buffer new" })
+map({ "n", "i" }, "<C-y>", function()
+    if package.loaded.sidekick and require("sidekick").nes_jump_or_apply() then
+        return
+    end
+    local inserting = vim.api.nvim_get_mode().mode:find("^i")
+    if inserting and (vim.lsp.inline_completion.get() or require("blink.cmp").select_and_accept()) then
+        return
+    end
+    return "<C-y>"
+end, { desc = "Aceptar sugerencia (NES, Copilot o menú)", expr = true })
 
-map("n", "<tab>", function()
-    require("nvchad.tabufline").next()
-end, { desc = "buffer goto next" })
-
-map("n", "<S-tab>", function()
-    require("nvchad.tabufline").prev()
-end, { desc = "buffer goto prev" })
-
+map("n", "<leader>b", "<cmd>enew<CR>", { desc = "Nuevo búfer" })
+map("n", "<Tab>", "<cmd>bnext<CR>", { desc = "Búfer siguiente" })
+map("n", "<S-Tab>", "<cmd>bprevious<CR>", { desc = "Búfer anterior" })
 map("n", "<leader>x", function()
-    require("nvchad.tabufline").close_buffer()
-end, { desc = "buffer close" })
+    if vim.bo.buftype == "terminal" then
+        -- Snacks.bufdelete mataría el proceso; oculta sigue disponible en <leader>pt.
+        if vim.bo.buflisted or not pcall(vim.cmd.hide) then
+            vim.cmd("set nobuflisted | enew")
+        end
+    elseif vim.bo.filetype == "oil" and vim.bo.modified then
+        -- Oil guarda de forma asíncrona: cerrar antes perdería los cambios.
+        require("oil").save({}, function(err)
+            if not err then
+                Snacks.bufdelete()
+            elseif err ~= "Canceled" then
+                vim.notify(err, vim.log.levels.ERROR)
+            end
+        end)
+    else
+        Snacks.bufdelete()
+    end
+end, { desc = "Cerrar búfer" })
 
--- Comment
-map("n", "<leader>/", "gcc", { desc = "toggle comment", remap = true })
-map("v", "<leader>/", "gc", { desc = "toggle comment", remap = true })
+local function toggle_explorer()
+    -- Dentro de la lista, <C-n> bajaría una línea en vez de cerrarla.
+    Snacks.explorer({ win = { list = { keys = { ["<C-n>"] = "close" } } } })
+end
+map("n", "<C-n>", toggle_explorer, { desc = "Alternar explorador" })
+map("n", "<localleader>e", toggle_explorer, { desc = "Alternar explorador" })
+map("n", "<leader>e", function()
+    local explorer = Snacks.picker.get({ source = "explorer" })[1]
+    if explorer then
+        explorer:focus()
+    else
+        toggle_explorer()
+    end
+end, { desc = "Enfocar explorador" })
+map("n", "-", "<cmd>Oil<CR>", { desc = "Abrir carpeta contenedora (Oil)" })
 
--- neo-tree
-map("n", "<C-n>", "<cmd>Neotree toggle<CR>", { desc = "neo-tree toggle window" })
-map("n", "<leader>e", "<cmd>Neotree focus<CR>", { desc = "neo-tree focus window" })
-
--- telescope
-map("n", "<leader>fw", "<cmd>Telescope live_grep<CR>", { desc = "telescope live grep" })
-map("n", "<leader>fb", "<cmd>Telescope buffers<CR>", { desc = "telescope find buffers" })
-map("n", "<leader>fh", "<cmd>Telescope help_tags<CR>", { desc = "telescope help page" })
-map("n", "<leader>ma", "<cmd>Telescope marks<CR>", { desc = "telescope find marks" })
-map("n", "<leader>fo", "<cmd>Telescope oldfiles<CR>", { desc = "telescope find oldfiles" })
-map("n", "<leader>fz", "<cmd>Telescope current_buffer_fuzzy_find<CR>", { desc = "telescope find in current buffer" })
-map("n", "<leader>cm", "<cmd>Telescope git_commits<CR>", { desc = "telescope git commits" })
-map("n", "<leader>gt", "<cmd>Telescope git_status<CR>", { desc = "telescope git status" })
-map("n", "<leader>pt", "<cmd>Telescope terms<CR>", { desc = "telescope pick hidden term" })
-
-map("n", "<leader>th", function()
-    require("nvchad.themes").open()
-end, { desc = "telescope nvchad themes" })
-
-map("n", "<leader>ff", "<cmd>Telescope find_files<cr>", { desc = "telescope find files" })
-map(
-    "n",
-    "<leader>fa",
-    "<cmd>Telescope find_files follow=true no_ignore=true hidden=true<CR>",
-    { desc = "telescope find all files" }
-)
-local function find_lua_files(title, directory)
-    local cwd = vim.fn.stdpath("config") .. "/" .. directory
-    require("telescope.builtin").find_files({
-        prompt_title = title,
+local function config_files(directory)
+    local cwd = vim.fs.joinpath(vim.fn.stdpath("config"), directory)
+    return {
         cwd = cwd,
-        attach_mappings = function(_, map)
-            local actions = require("telescope.actions")
-            local action_state = require("telescope.actions.state")
-            map("i", "<c-y>", function(prompt_bufnr)
-                local filename = cwd .. "/" .. action_state.get_current_line() .. ".lua"
-                actions.close(prompt_bufnr)
-                vim.cmd.edit({ args = { filename }, magic = { file = false, bar = false } })
-            end)
-            return true
-        end,
-    })
+        actions = {
+            create = function(picker)
+                local file = vim.fs.joinpath(cwd, picker.input:get() .. ".lua")
+                picker:close()
+                vim.cmd.edit({ args = { file }, magic = { file = false, bar = false } })
+            end,
+        },
+        win = { input = { keys = { ["<C-y>"] = { "create", mode = "i" } } } },
+    }
 end
 
-map("n", "<leader>fp", function()
-    find_lua_files("Plugins", "lua/plugins")
-end, { desc = "telescope find plugins" })
+local terminals_only = {
+    title = "Terminales",
+    hidden = true,
+    filter = {
+        filter = function(item)
+            return item.buftype == "terminal"
+        end,
+    },
+}
 
-map("n", "<leader>fc", function()
-    find_lua_files("Config", "lua")
-end, { desc = "telescope find config" })
--- terminal
-map("t", "<C-x>", "<C-\\><C-N>", { desc = "terminal escape terminal mode" })
+local pickers = {
+    { "<leader><space>", "smart", "Búsqueda inteligente de archivos" },
+    { "<leader>ff", "files", "Buscar archivos" },
+    { "<leader>fa", "files", "Buscar todos los archivos", { hidden = true, ignored = true, follow = true } },
+    { "<leader>fg", "git_files", "Buscar archivos de Git" },
+    { "<leader>fo", "recent", "Archivos recientes" },
+    { "<leader>fb", "buffers", "Búferes abiertos" },
+    { "<leader>fw", "grep", "Buscar texto" },
+    { "<leader>fz", "lines", "Buscar en el búfer" },
+    { "<leader>fh", "help", "Buscar en la ayuda" },
+    { "<leader>fp", "files", "Plugins de la configuración", config_files("lua/plugins") },
+    { "<leader>fc", "files", "Archivos de la configuración", config_files("lua") },
+    { "<leader>ma", "marks", "Marcas" },
+    { "<leader>pt", "buffers", "Terminales abiertas", terminals_only },
+    { "<leader>th", "colorschemes", "Temas" },
+    { "<leader>ch", "keymaps", "Atajos de teclado" },
+    { "<leader>cm", "git_log", "Commits de Git" },
+    { "<leader>gt", "git_status", "Estado de Git" },
+    { "<leader>gb", "git_branches", "Ramas de Git" },
+    { "<leader>gd", "git_diff", "Cambios de Git por hunk" },
+    { "<leader>gf", "git_log_file", "Historial del archivo" },
+    { "<leader>gL", "git_log_line", "Historial de la línea" },
+    { "<leader>gS", "git_stash", "Stash de Git" },
+    { "<leader>gi", "gh_issue", "Issues abiertos de GitHub" },
+    { "<leader>gI", "gh_issue", "Todos los issues de GitHub", { state = "all" } },
+    { "<leader>gp", "gh_pr", "Pull requests abiertos" },
+    { "<leader>gP", "gh_pr", "Todos los pull requests", { state = "all" } },
+    { "<leader>sw", "grep_word", "Buscar palabra o selección", mode = { "n", "x" } },
+    { "<leader>sB", "grep_buffers", "Buscar texto en los búferes abiertos" },
+    { '<leader>s"', "registers", "Registros" },
+    { "<leader>s/", "search_history", "Historial de búsquedas" },
+    { "<leader>sa", "autocmds", "Autocomandos" },
+    { "<leader>sc", "command_history", "Historial de comandos" },
+    { "<leader>sC", "commands", "Comandos" },
+    { "<leader>sd", "diagnostics", "Diagnósticos" },
+    { "<leader>sD", "diagnostics_buffer", "Diagnósticos del búfer" },
+    { "<leader>sH", "highlights", "Grupos de resaltado" },
+    { "<leader>si", "icons", "Iconos" },
+    { "<leader>sj", "jumps", "Saltos" },
+    { "<leader>sl", "loclist", "Lista de ubicaciones" },
+    { "<leader>sM", "man", "Páginas de manual" },
+    { "<leader>sq", "qflist", "Lista quickfix" },
+    { "<leader>sR", "resume", "Reabrir la última búsqueda" },
+    { "<leader>su", "undo", "Historial de deshacer" },
+    { "<leader>snt", "notifications", "Buscar en las notificaciones" },
+}
+for _, item in ipairs(pickers) do
+    local lhs, source, desc, opts = unpack(item, 1, 4)
+    map(item.mode or "n", lhs, function()
+        Snacks.picker[source](opts)
+    end, { desc = desc })
+end
 
--- new terminals
-map("n", "<leader>h", function()
-    require("nvchad.term").new({ pos = "sp" })
-end, { desc = "terminal new horizontal term" })
+map("n", "<leader>ds", vim.diagnostic.setloclist, { desc = "Diagnósticos en la lista de ubicaciones" })
+map("n", "<leader>snl", "<cmd>1messages<CR>", { desc = "Último mensaje" })
+map("n", "<leader>sna", "<cmd>messages<CR>", { desc = "Todos los mensajes" })
+map("n", "<leader>snh", function()
+    Snacks.notifier.show_history()
+end, { desc = "Historial de notificaciones" })
+map("n", "<leader>snd", function()
+    Snacks.notifier.hide()
+end, { desc = "Descartar notificaciones" })
 
-map("n", "<leader>v", function()
-    require("nvchad.term").new({ pos = "vsp" })
-end, { desc = "terminal new vertical term" })
+local function git(...)
+    local command = { "git", ... }
+    local title = table.concat(command, " ")
+    vim.notify("En curso…", vim.log.levels.INFO, { title = title })
+    vim.system(command, {
+        cwd = vim.fs.root(0, ".git") or vim.fn.getcwd(),
+        -- Sin terminal, git esperaría para siempre a que alguien escriba las credenciales.
+        env = { GIT_TERMINAL_PROMPT = "0" },
+        text = true,
+    }, function(result)
+        vim.schedule(function()
+            local output = vim.trim(result.stdout .. result.stderr)
+            local level = result.code == 0 and vim.log.levels.INFO or vim.log.levels.ERROR
+            vim.notify(output ~= "" and output or "Sin novedades", level, { title = title })
+            vim.cmd.checktime()
+        end)
+    end)
+end
+map("n", "<leader>ga", function()
+    git("fetch", "--all", "--prune")
+end, { desc = "Git fetch de todos los remotos" })
+map("n", "<leader>gl", function()
+    git("pull")
+end, { desc = "Git pull" })
+map("n", "<leader>lg", function()
+    Snacks.lazygit()
+end, { desc = "LazyGit" })
+map({ "n", "x" }, "<leader>gB", function()
+    Snacks.gitbrowse()
+end, { desc = "Abrir en el navegador" })
 
--- toggleable
-map({ "n", "t" }, "<A-v>", function()
-    require("nvchad.term").toggle({ pos = "vsp", id = "vtoggleTerm" })
-end, { desc = "terminal toggleable vertical term" })
+local terminals = {}
+for key, terminal in pairs({
+    h = { "horizontal", { position = "bottom", height = 0.3 } },
+    v = { "vertical", { position = "right", width = 0.2 } },
+    i = { "flotante", { position = "float", width = 0.5, height = 0.4 } },
+}) do
+    local name, win = unpack(terminal)
+    if key ~= "i" then
+        map("n", "<leader>" .. key, function()
+            Snacks.terminal.open(nil, { win = win })
+        end, { desc = "Nueva terminal " .. name })
+    end
+    map({ "n", "t" }, "<A-" .. key .. ">", function()
+        if terminals[key] and terminals[key]:buf_valid() then
+            terminals[key]:toggle()
+        else
+            terminals[key] = Snacks.terminal.open(nil, { win = win })
+        end
+    end, { desc = "Alternar terminal " .. name })
+end
+map("t", "<C-x>", [[<C-\><C-n>]], { desc = "Salir del modo terminal" })
 
-map({ "n", "t" }, "<A-h>", function()
-    require("nvchad.term").toggle({ pos = "sp", id = "htoggleTerm" })
-end, { desc = "terminal toggleable horizontal term" })
+map("n", "<leader>z", function()
+    Snacks.zen()
+end, { desc = "Modo zen" })
+map("n", "<leader>Z", function()
+    Snacks.zen.zoom()
+end, { desc = "Ampliar ventana" })
+map("n", "<leader>.", function()
+    Snacks.scratch()
+end, { desc = "Alternar borrador" })
+map("n", "<leader>S", function()
+    Snacks.scratch.select()
+end, { desc = "Elegir borrador" })
+map("n", "<leader>cR", function()
+    Snacks.rename.rename_file()
+end, { desc = "Renombrar archivo" })
+map("n", "<leader>N", "<cmd>help news<CR>", { desc = "Novedades de Neovim" })
+for lhs, step in pairs({ ["]]"] = 1, ["[["] = -1 }) do
+    map("n", lhs, function()
+        Snacks.words.jump(step * vim.v.count1)
+    end, { desc = step > 0 and "Referencia siguiente" or "Referencia anterior" })
+end
 
-map({ "n", "t" }, "<A-i>", function()
-    require("nvchad.term").toggle({ pos = "float", id = "floatTerm" })
-end, { desc = "terminal toggle floating term" })
+local toggle = Snacks.toggle
+toggle.option("spell", { name = "ortografía" }):map("<leader>us")
+toggle.option("wrap", { name = "ajuste de línea" }):map("<leader>uw")
+toggle.option("conceallevel", { off = 0, on = 2, name = "ocultamiento" }):map("<leader>uc")
+toggle.option("background", { off = "light", on = "dark", name = "fondo oscuro" }):map("<leader>ub")
+toggle.diagnostics({ name = "diagnósticos" }):map("<leader>ud")
+toggle.treesitter({ name = "treesitter" }):map("<leader>uT")
+toggle.indent():map("<leader>ug")
+toggle.dim():map("<leader>uD")
 
--- whichkey
-map("n", "<leader>wK", "<cmd>WhichKey <CR>", { desc = "whichkey all keymaps" })
-
+map("n", "<leader>wK", "<cmd>WhichKey<CR>", { desc = "Mostrar todos los atajos" })
 map("n", "<leader>wk", function()
     vim.cmd("WhichKey " .. vim.fn.input("WhichKey: "))
-end, { desc = "whichkey query lookup" })
+end, { desc = "Consultar un atajo" })
 
-map("n", ";", ":", { desc = "CMD enter command mode" })
-map("i", "jk", "<ESC>")
-
-map({ "n", "v" }, "zR", function() require("ufo").openAllFolds() end, { desc = "Open all folds" })
-map({ "n", "v" }, "zM", function() require("ufo").closeAllFolds() end, { desc = "Close all folds" })
-
--- Python uv.nvim (uv for Python package management)
-map("n", "<localleader>xu", function()
-    require("telescope").extensions.uv.search_packages()
-end, { desc = "uv: Search packages" })
-
--- Oil keymaps
-map("n", "-", "<cmd>Oil<CR>", { desc = "oil open parent directory" })
-
--- Configuración para clipboard en Neovide
-if vim.g.neovide then
-    map("v", "<C-S-C>", '"+y') -- Copy
-    map("n", "<C-S-V>", '"+P') -- Paste normal mode
-    map("v", "<C-S-V>", '"+P') -- Paste visual mode
-    map("c", "<C-S-V>", "<C-R>+") -- Paste command mode
-    map("i", "<C-S-V>", '<ESC>l"+Pli') -- Paste insert mode
+local function toggle_inlay_hints()
+    local enabled = not vim.lsp.inlay_hint.is_enabled()
+    vim.lsp.inlay_hint.enable(enabled)
+    vim.notify("Pistas de tipos " .. (enabled and "activadas" or "desactivadas"))
 end
 
--- Configuración para clipboard en Neovim
-map("", "<C-S-V>", "+p<CR>", { noremap = true, silent = true })
-map("!", "<C-S-V>", "<C-R>+", { noremap = true, silent = true })
-map("t", "<C-S-V>", "<C-R>+", { noremap = true, silent = true })
-map("v", "<C-S-V>", "<C-R>+", { noremap = true, silent = true })
-
--- Configuración para cambiar el tamaño de la fuente en Neovide
-local change_scale_factor = function(delta)
-    vim.g.neovide_scale_factor = vim.g.neovide_scale_factor * delta
-end
-
-map("n", "<C-=>", function()
-    change_scale_factor(1.25)
-end)
-map("n", "<C-->", function()
-    change_scale_factor(1 / 1.25)
-end)
-
--- Obsidian.nvim which-key group (keybindings are in obsidian-nvim.lua)
-require("which-key").add({ { "<leader>o", group = "Obsidian" } })
+vim.api.nvim_create_autocmd("LspAttach", {
+    callback = function(event)
+        local lsp = vim.lsp.buf
+        for _, item in ipairs({
+            { "gd", lsp.definition, "Ir a la definición" },
+            { "gD", lsp.declaration, "Ir a la declaración" },
+            { "gr", lsp.references, "Referencias" },
+            { "gi", lsp.implementation, "Implementaciones" },
+            { "gai", Snacks.picker.lsp_incoming_calls, "Llamadas entrantes" },
+            { "gao", Snacks.picker.lsp_outgoing_calls, "Llamadas salientes" },
+            { "<leader>D", lsp.type_definition, "Definición del tipo" },
+            { "<leader>ra", lsp.rename, "Renombrar símbolo" },
+            { "<leader>ca", lsp.code_action, "Acciones de código", mode = { "n", "x" } },
+            { "<leader>sh", lsp.signature_help, "Ayuda de firma" },
+            { "<leader>ss", Snacks.picker.lsp_symbols, "Símbolos del archivo" },
+            { "<leader>sS", Snacks.picker.lsp_workspace_symbols, "Símbolos del proyecto" },
+            { "<leader>ih", toggle_inlay_hints, "Alternar pistas de tipos" },
+            { "<leader>wa", lsp.add_workspace_folder, "Agregar carpeta al proyecto" },
+            { "<leader>wr", lsp.remove_workspace_folder, "Quitar carpeta del proyecto" },
+            { "<leader>wl", "<cmd>lua vim.print(vim.lsp.buf.list_workspace_folders())<CR>", "Carpetas del proyecto" },
+        }) do
+            map(item.mode or "n", item[1], item[2], { buf = event.buf, desc = item[3] })
+        end
+    end,
+})

@@ -37,8 +37,8 @@ local parity = {
     },
     ["parity.jsonc"] = {
         filetype = "jsonc",
-        input = "// parity\n{\"ok\":true}\n",
-        output = "// parity\n{ \"ok\": true }\n",
+        input = '// parity\n{"ok":true}\n',
+        output = '// parity\n{ "ok": true }\n',
     },
 }
 
@@ -73,10 +73,13 @@ end
 
 local function client(buf, name)
     local server
-    assert(vim.wait(20000, function()
-        server = vim.lsp.get_clients({ bufnr = buf, name = name })[1]
-        return server ~= nil and server.initialized
-    end, 30), name .. " did not attach. Check the executable and :LspInfo.")
+    assert(
+        vim.wait(20000, function()
+            server = vim.lsp.get_clients({ bufnr = buf, name = name })[1]
+            return server ~= nil and server.initialized
+        end, 30),
+        name .. " did not attach. Check the executable and :LspInfo."
+    )
     return server
 end
 
@@ -102,7 +105,8 @@ local function expect_definition(buf, server, line, character, target, target_li
                 local uri = location.targetUri or location.uri
                 local range = location.range or location.targetSelectionRange or {}
                 local start = range.start or {}
-                if uri
+                if
+                    uri
                     and start.line == target_line
                     and vim.uv.fs_realpath(vim.uri_to_fname(uri)) == vim.uv.fs_realpath(target)
                 then
@@ -113,19 +117,26 @@ local function expect_definition(buf, server, line, character, target, target_li
         if found then
             break
         end
-        vim.wait(200, function() return false end)
+        vim.wait(200, function()
+            return false
+        end)
     end
     assert(found, ("%s did not resolve the definition in %s"):format(server.name, target))
 end
 
 local function expect_format(buf, wanted, content)
     local conform = require("conform")
-    assert(vim.wait(15000, function()
-        return vim.tbl_contains(
-            vim.tbl_map(function(item) return item.name end, conform.list_formatters(buf)),
-            wanted
-        )
-    end, 30), "Missing formatter " .. wanted .. ". Check :ConformInfo and :LanguageToolsInstall.")
+    assert(
+        vim.wait(15000, function()
+            return vim.tbl_contains(
+                vim.tbl_map(function(item)
+                    return item.name
+                end, conform.list_formatters(buf)),
+                wanted
+            )
+        end, 30),
+        "Missing formatter " .. wanted .. ". Check :ConformInfo and :LanguageToolsInstall."
+    )
 
     local err
     assert(conform.format({ bufnr = buf, lsp_format = "never", timeout_ms = 15000 }, function(failure)
@@ -155,11 +166,14 @@ local function expect_oxlint()
     vim.cmd.write()
     assert(read_bytes(file) == inputs["src/lint.js"], "The saved JavaScript does not match the fixture")
 
-    assert(vim.wait(20000, function()
-        return vim.iter(oxlint_diagnostics(buf)):any(function(item)
-            return item.code == "eslint(no-unused-vars)"
-        end)
-    end, 50), "Oxlint did not publish eslint(no-unused-vars)")
+    assert(
+        vim.wait(20000, function()
+            return vim.iter(oxlint_diagnostics(buf)):any(function(item)
+                return item.code == "eslint(no-unused-vars)"
+            end)
+        end, 50),
+        "Oxlint did not publish eslint(no-unused-vars)"
+    )
 
     local finding = vim.iter(oxlint_diagnostics(buf)):find(function(item)
         return item.code == "eslint(no-unused-vars)"
@@ -172,9 +186,12 @@ local function expect_oxlint()
     vim.cmd.write()
     assert(read_bytes(file) == "console.log('ready');\n", "The saved JavaScript does not match the fixture")
 
-    assert(vim.wait(20000, function()
-        return #oxlint_diagnostics(buf) == 0
-    end, 50), "Oxlint did not clear its diagnostics")
+    assert(
+        vim.wait(20000, function()
+            return #oxlint_diagnostics(buf) == 0
+        end, 50),
+        "Oxlint did not clear its diagnostics"
+    )
 end
 
 local function report_tools()
@@ -217,8 +234,7 @@ local function smoke()
     local ts = edit(vim.fs.joinpath(project, "src/main.ts"), "typescript")
     local vtsls = client(ts, "vtsls")
     expect_root(vtsls, marker)
-    expect_definition(ts, vtsls, 1, 12,
-        vim.fs.joinpath(project, "src/message.ts"), 0)
+    expect_definition(ts, vtsls, 1, 12, vim.fs.joinpath(project, "src/message.ts"), 0)
     expect_format(ts, "prettier", outputs["src/main.ts"])
 
     expect_oxlint()

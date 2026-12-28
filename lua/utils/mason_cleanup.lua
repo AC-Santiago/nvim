@@ -158,7 +158,7 @@ local function removable_packages(disabled)
         protected[name] = true
     end
 
-    local candidates, by_role = {}, { lsp = {}, format = {}, lint = {} }
+    local candidates = {}
     local function track(profile, package)
         if profile == "base" or languages.is_enabled(profile) then
             protected[package] = true
@@ -173,22 +173,6 @@ local function removable_packages(disabled)
             if protected[record.id] then
                 protected[record.package] = true
             end
-            if by_role[record.role] then
-                by_role[record.role][record.id] = record.package
-            end
-        end
-    end
-
-    for profile, config in pairs(languages.configs) do
-        for role, field in pairs({ lsp = "lsp_servers", format = "formatters", lint = "linters" }) do
-            if not config[role] then
-                for _, name in ipairs(config[field] or {}) do
-                    track(profile, by_role[role][name] or name)
-                end
-            end
-        end
-        for _, name in ipairs(config.dap_adapters or {}) do
-            track(profile, name)
         end
     end
 
@@ -245,7 +229,7 @@ function M.cleanup_disabled_languages()
     local candidates = next(disabled) and removable_packages(disabled) or {}
     local mason
     if #candidates > 0 then
-        local ok, result = pcall(require, "mason-registry")
+        local ok, result = pcall(require("utils.mason_registry"))
         if not ok then
             vim.notify("Cannot load Mason's registry. Check :MasonLog and rerun cleanup.", vim.log.levels.WARN)
             return false

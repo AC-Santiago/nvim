@@ -1,199 +1,285 @@
-# Atajos de Teclado (Keybindings)
+# Atajos de teclado
 
-Esta documentación recopila todos los atajos de teclado configurados en el entorno de Neovim.
+`<leader>` es la barra espaciadora y `<localleader>` es `\`. Al pulsar cualquiera de los dos y esperar,
+which-key muestra lo que sigue; `<leader>ch` busca entre todos los atajos activos.
 
-## General y Edición
+Las tablas de tres columnas son los atajos que define esta configuración: `tests/mappings_spec.lua`
+comprueba que coincidan con los reales. Las de dos columnas son teclas propias de un plugin.
+
+## Edición
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<Space>` | Normal | Tecla Líder (Leader Key) |
-| `\` | Normal | Tecla Local Leader |
-| `;` | Normal | Entrar en modo comando (`:`) |
-| `jk` | Insert | Salir a modo Normal (`<ESC>`) |
-| `<Esc>` | Normal | Limpiar resaltados (`:noh`) |
-| `<C-s>` | Normal | Guardar archivo |
+| --- | --- | --- |
+| `;` | Normal | Entrar a la línea de comandos |
+| `jk` | Inserción | Salir a modo normal |
+| `<Esc>` | Normal | Limpiar el resaltado de búsqueda |
+| `<C-s>` | Normal | Guardar el archivo |
 | `<C-c>` | Normal | Copiar todo el archivo |
+| `<C-S-v>` | Normal, Visual, Inserción, Comandos, Terminal | Pegar del portapapeles |
+| `<leader>/` | Normal, Visual | Comentar o descomentar |
+| `<leader>fm` | Normal | Formatear el archivo |
 | `<leader>n` | Normal | Alternar números de línea |
 | `<leader>rn` | Normal | Alternar números relativos |
-| `zR` | Normal/Visual | Abrir todos los folds |
-| `zM` | Normal/Visual | Cerrar todos los folds |
-| `<leader>wK` | Normal | Mostrar todos los keymaps (WhichKey) |
-| `<leader>wk` | Normal | Consultar atajo específico |
+| `ii` `ai` | Visual | Seleccionar el bloque por sangría, sin o con sus bordes; también tras un operador, como `dii` |
+| `[i` `]i` | Normal, Visual | Ir al borde superior o inferior del bloque |
+| `<C-b>` `<C-e>` | Inserción | Ir al inicio o al final de la línea |
+| `<C-h>` `<C-j>` `<C-k>` `<C-l>` | Inserción | Mover el cursor |
 
-### Movimiento en Insert Mode
+Los pliegues usan las teclas nativas: `zR` abre todos, `zM` los cierra y `za` alterna el actual.
 
-| Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<C-b>` | Insert | Ir al inicio de línea |
-| `<C-e>` | Insert | Ir al final de línea |
-| `<C-h>` | Insert | Mover izquierda |
-| `<C-l>` | Insert | Mover derecha |
-| `<C-j>` | Insert | Mover abajo |
-| `<C-k>` | Insert | Mover arriba |
-
-## Gestión de Ventanas y Buffers
+## Búferes y ventanas
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<C-h>` | Normal | Foco a ventana izquierda |
-| `<C-l>` | Normal | Foco a ventana derecha |
-| `<C-j>` | Normal | Foco a ventana abajo |
-| `<C-k>` | Normal | Foco a ventana arriba |
-| `<leader>b` | Normal | Nuevo buffer |
-| `<Tab>` | Normal | Buffer siguiente |
-| `<S-Tab>` | Normal | Buffer anterior |
-| `<leader>x` | Normal | Cerrar buffer actual |
+| --- | --- | --- |
+| `<C-h>` `<C-j>` `<C-k>` `<C-l>` | Normal | Ir a la ventana izquierda, inferior, superior o derecha |
+| `<Tab>` | Normal | Búfer siguiente |
+| `<S-Tab>` | Normal | Búfer anterior |
+| `<leader>b` | Normal | Búfer nuevo |
+| `<leader>x` | Normal | Cerrar el búfer sin cerrar la ventana; una terminal solo se oculta |
+| `<leader>z` | Normal | Modo zen |
+| `<leader>Z` | Normal | Ampliar la ventana actual |
+| `<leader>.` | Normal | Alternar el borrador |
+| `<leader>S` | Normal | Elegir un borrador |
+| `<leader>cR` | Normal | Renombrar el archivo y avisar al LSP |
 
-## Exploradores de Archivos
+Al cerrar el último búfer aparece el tablero.
 
-| Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<C-n>` | Normal | Toggle NvimTree |
-| `<leader>e` | Normal | Focus NvimTree |
-| `-` | Normal | Abrir directorio padre (Oil) |
-| `<localleader>e` | Normal | Toggle Neo-tree |
-
-## Búsqueda (Telescope)
+## Archivos y búsqueda
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
+| --- | --- | --- |
+| `<C-n>` `<localleader>e` | Normal | Alternar el explorador |
+| `<leader>e` | Normal | Ir al explorador, abriéndolo si hace falta |
+| `-` | Normal | Abrir la carpeta contenedora con Oil |
+| `<leader><space>` | Normal | Búsqueda inteligente: búferes, recientes y archivos |
 | `<leader>ff` | Normal | Buscar archivos |
-| `<leader>fa` | Normal | Buscar todos los archivos (incl. ocultos) |
-| `<leader>fw` | Normal | Búsqueda de texto en vivo (Live Grep) |
-| `<leader>fb` | Normal | Buscar buffers abiertos |
-| `<leader>fh` | Normal | Buscar ayuda (help tags) |
-| `<leader>fo` | Normal | Archivos recientes (oldfiles) |
-| `<leader>fz` | Normal | Buscar en buffer actual |
-| `<leader>cm` | Normal | Commits de Git |
-| `<leader>gt` | Normal | Estado de Git |
-| `<leader>th` | Normal | Temas de NvChad |
-| `<leader>fp` | Normal | Buscar archivos de Plugins |
-| `<leader>fc` | Normal | Buscar archivos de Configuración |
+| `<leader>fa` | Normal | Buscar archivos, con ocultos e ignorados |
+| `<leader>fg` | Normal | Buscar archivos de Git |
+| `<leader>fo` | Normal | Archivos recientes |
+| `<leader>fb` | Normal | Búferes abiertos |
+| `<leader>fp` | Normal | Archivos de `lua/plugins`; `<C-y>` crea el que se escribió |
+| `<leader>fc` | Normal | Archivos de `lua`; `<C-y>` crea el que se escribió |
+| `<leader>fw` | Normal | Buscar texto en el proyecto |
+| `<leader>fz` | Normal | Buscar en el búfer |
+| `<leader>fh` | Normal | Buscar en la ayuda |
+| `<leader>ma` | Normal | Marcas |
+| `<leader>pt` | Normal | Terminales abiertas, incluidas las ocultas |
+| `<leader>th` | Normal | Temas |
+| `<leader>ch` | Normal | Atajos de teclado |
+| `<leader>sw` | Normal, Visual | Buscar la palabra o la selección |
+| `<leader>sB` | Normal | Buscar texto en los búferes abiertos |
+| `<leader>sR` | Normal | Reabrir la última búsqueda |
+| `<leader>s"` | Normal | Registros |
+| `<leader>s/` | Normal | Historial de búsquedas |
+| `<leader>sc` | Normal | Historial de comandos |
+| `<leader>sC` | Normal | Comandos |
+| `<leader>sa` | Normal | Autocomandos |
+| `<leader>sH` | Normal | Grupos de resaltado |
+| `<leader>si` | Normal | Iconos |
+| `<leader>sj` | Normal | Saltos |
+| `<leader>sl` | Normal | Lista de ubicaciones |
+| `<leader>sq` | Normal | Lista quickfix |
+| `<leader>sM` | Normal | Páginas de manual |
+| `<leader>su` | Normal | Historial de deshacer |
 
 ## Código y LSP
 
+Salvo `<leader>fm`, `<leader>/` y `<leader>ds`, los atajos de esta tabla existen solo en búferes con un servidor LSP activo.
+
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>fm` | Normal | Formatear archivo |
-| `<leader>/` | Normal/Visual | Comentar/Descomentar línea(s) |
-| `<leader>ds` | Normal | Diagnósticos (Loclist) |
-| `<leader>ca` | Normal/Visual | Acciones de código (Code Action) |
-| `gr` | Normal | Referencias |
-| `gi` | Normal | Implementación |
-| `<leader>sh` | Normal | Ayuda de firma (Signature Help) |
-| `<leader>ih` | Normal | Toggle Inlay Hints |
+| --- | --- | --- |
+| `gd` | Normal | Ir a la definición |
+| `gD` | Normal | Ir a la declaración |
+| `gr` | Normal | Referencias (tras una breve pausa: `grn`, `gra` y demás nativos también funcionan) |
+| `gi` | Normal | Implementaciones |
+| `gai` | Normal | Llamadas entrantes |
+| `gao` | Normal | Llamadas salientes |
+| `<leader>D` | Normal | Definición del tipo |
+| `<leader>ra` | Normal | Renombrar el símbolo |
+| `<leader>ca` | Normal, Visual | Acciones de código |
+| `<leader>sh` | Normal | Ayuda de firma |
+| `<leader>ds` | Normal | Diagnósticos en la lista de ubicaciones |
+| `<leader>ih` | Normal | Alternar pistas de tipos |
+| `<leader>ss` | Normal | Símbolos del archivo |
+| `<leader>sS` | Normal | Símbolos del proyecto |
+| `<leader>wa` | Normal | Agregar una carpeta al proyecto |
+| `<leader>wr` | Normal | Quitar una carpeta del proyecto |
+| `<leader>wl` | Normal | Mostrar las carpetas del proyecto |
+
+Los siguientes funcionan en cualquier búfer:
+
+| Atajo | Modo | Descripción |
+| --- | --- | --- |
+| `]]` `[[` | Normal | Referencia siguiente o anterior de la palabra bajo el cursor |
+| `<leader>sd` | Normal | Diagnósticos del proyecto |
+| `<leader>sD` | Normal | Diagnósticos del búfer |
+
+Nativos útiles: `K` muestra la documentación, `]d` y `[d` recorren los diagnósticos y `<C-w>d` muestra el actual.
+En los lenguajes que ya definen `]]` y `[[`, como Markdown o Python, esas teclas saltan entre secciones.
+
+### Rust
+
+| Atajo | Modo | Descripción |
+| --- | --- | --- |
+| `K` `<localleader>rh` | Normal | Documentación con acciones |
+| `<leader>tt` | Normal | Ejecutar pruebas |
+| `<localleader>rr` | Normal | Ejecutar un objetivo |
+| `<localleader>rca` | Normal | Acciones de código agrupadas |
+| `<localleader>rem` | Normal | Expandir la macro |
+| `<localleader>rj` | Normal | Unir líneas |
+| `<localleader>rd` | Normal | Mostrar el diagnóstico completo |
+| `<localleader>ree` | Normal | Explicar el error |
+| `<localleader>rpm` | Normal | Ir al módulo padre |
+| `<localleader>rc` | Normal | Abrir `Cargo.toml` |
+| `<localleader>roc` | Normal | Abrir la documentación en docs.rs |
+
+En Rust, `<localleader>da` elige un objetivo para depurar en lugar de pedir argumentos.
+
+### Python
+
+`<localleader>x` abre el menú de uv.nvim en archivos Python; sus opciones continúan con esa misma tecla.
+
+## Completado
+
+| Tecla en inserción | Acción |
+| --- | --- |
+| `<CR>` | Aceptar la opción elegida |
+| `<Tab>` / `<S-Tab>` | Opción siguiente o anterior; sin menú, saltar entre campos del snippet |
+| `<C-n>` / `<C-p>` | Opción siguiente o anterior |
+| `<C-Space>` | Abrir el menú o alternar la documentación |
+| `<C-e>` | Cerrar el menú; sin menú, ir al final de la línea |
+| `<C-b>` / `<C-f>` | Desplazar la documentación |
+
+## IA
+
+| Atajo | Modo | Descripción |
+| --- | --- | --- |
+| `<C-y>` | Normal, Inserción | Aplicar la edición sugerida por Copilot; en inserción, si no hay, aceptar su texto o la opción del menú |
+| `<C-.>` | Normal, Visual, Inserción, Terminal | Alternar la CLI de IA |
+| `<leader>aa` | Normal | Alternar la CLI de IA |
+| `<leader>as` | Normal | Elegir la CLI entre las instaladas |
+| `<leader>ad` | Normal | Cerrar la CLI |
+| `<leader>at` | Normal, Visual | Enviar la posición o la selección |
+| `<leader>af` | Normal | Enviar el archivo |
+| `<leader>av` | Visual | Enviar la selección |
+| `<leader>ap` | Normal, Visual | Elegir un prompt |
+| `<leader>ag` | Normal | Alternar Gemini |
+| `<leader>ao` | Normal | Alternar OpenCode |
+
+Salvo `<C-y>`, no están disponibles en Windows.
 
 ## Git
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>lg` | Normal | Abrir LazyGit |
-| `<leader>ga` | Normal | Git fetch all |
-| `<leader>gl` | Normal | Git pull |
+| --- | --- | --- |
+| `<leader>lg` | Normal | LazyGit |
+| `<leader>ga` | Normal | `git fetch --all --prune` |
+| `<leader>gl` | Normal | `git pull` |
+| `<leader>gt` | Normal | Estado |
+| `<leader>gd` | Normal | Cambios por hunk |
+| `]h` `[h` | Normal | Hunk siguiente o anterior |
+| `<leader>gb` | Normal | Ramas |
+| `<leader>gS` | Normal | Stash |
+| `<leader>cm` | Normal | Commits |
+| `<leader>gf` | Normal | Historial del archivo |
+| `<leader>gL` | Normal | Historial de la línea |
+| `<leader>gB` | Normal, Visual | Abrir en el navegador |
+| `<leader>gi` | Normal | Issues abiertos de GitHub |
+| `<leader>gI` | Normal | Todos los issues de GitHub |
+| `<leader>gp` | Normal | Pull requests abiertos |
+| `<leader>gP` | Normal | Todos los pull requests |
 
-## Debugging (DAP)
-
-| Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<localleader>db` | Normal | Toggle Breakpoint |
-| `<localleader>dB` | Normal | Breakpoint condicional |
-| `<localleader>dc` | Normal | Continuar (Continue) |
-| `<localleader>di` | Normal | Step Into |
-| `<localleader>do` | Normal | Step Out |
-| `<localleader>dO` | Normal | Step Over |
-| `<localleader>dt` | Normal | Terminar sesión |
-| `<localleader>dr` | Normal | Toggle REPL |
-| `<localleader>dw` | Normal | Widgets hover |
+Los de GitHub necesitan la herramienta `gh`.
 
 ## Terminal
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<C-x>` | Terminal | Escapar modo terminal |
+| --- | --- | --- |
+| `<A-h>` | Normal, Terminal | Alternar la terminal horizontal |
+| `<A-v>` | Normal, Terminal | Alternar la terminal vertical |
+| `<A-i>` | Normal, Terminal | Alternar la terminal flotante |
 | `<leader>h` | Normal | Nueva terminal horizontal |
 | `<leader>v` | Normal | Nueva terminal vertical |
-| `<A-v>` | Normal/Term | Toggle terminal vertical |
-| `<A-h>` | Normal/Term | Toggle terminal horizontal |
-| `<A-i>` | Normal/Term | Toggle terminal flotante |
+| `<C-x>` | Terminal | Salir del modo terminal |
 
-## Data Science (Molten & Quarto)
+## Depuración
 
-### Molten (Jupyter)
+No disponible en Windows.
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>mi` | Normal | Inicializar Molten |
-| `<leader>me` | Normal | Evaluar operador |
-| `<leader>ml` | Normal | Evaluar línea |
-| `<leader>mv` | Visual | Evaluar selección visual |
-| `<leader>mr` | Normal | Re-evaluar celda |
-| `<leader>mo` | Normal | Mostrar output |
-| `<leader>mh` | Normal | Ocultar output |
-| `<leader>md` | Normal | Borrar celda |
-| `]c` | Normal | Siguiente celda |
-| `[c` | Normal | Celda anterior |
+| --- | --- | --- |
+| `<localleader>d` | Normal, Visual | Grupo de depuración |
+| `<localleader>db` | Normal | Alternar un punto de interrupción |
+| `<localleader>dB` | Normal | Punto de interrupción condicional |
+| `<localleader>dc` | Normal | Iniciar o continuar |
+| `<localleader>da` | Normal | Iniciar con argumentos |
+| `<localleader>dC` | Normal | Continuar hasta el cursor |
+| `<localleader>dg` | Normal | Saltar a la línea sin ejecutar |
+| `<localleader>di` | Normal | Entrar en la función |
+| `<localleader>do` | Normal | Salir de la función |
+| `<localleader>dO` | Normal | Pasar a la línea siguiente |
+| `<localleader>dj` `<localleader>dk` | Normal | Bajar o subir en la pila |
+| `<localleader>dl` | Normal | Repetir la última sesión |
+| `<localleader>dp` | Normal | Pausar |
+| `<localleader>dr` | Normal | Alternar la consola |
+| `<localleader>ds` | Normal | Sesión actual |
+| `<localleader>dt` | Normal | Terminar |
+| `<localleader>dw` | Normal | Valor bajo el cursor |
 
-### Quarto
+En la consola, `.` completa los comandos; las expresiones de la sesión se eligen con `<C-n>` y `<C-p>`.
+
+## Notas (Obsidian)
+
+Disponibles si existe la bóveda (`OBSIDIAN_VAULT_PATH`).
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<localleader>qp` | Normal | Quarto Preview |
-| `<localleader>qq` | Normal | Quarto Close Preview |
-| `<localleader>rc` | Normal | Run Cell |
-| `<localleader>ra` | Normal | Run Cell and Above |
-
-## Notas (Obsidian & Telekasten)
-
-### Obsidian
-
-| Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>on` | Normal | Nueva nota |
-| `<leader>oo` | Normal | Abrir en app Obsidian |
+| --- | --- | --- |
+| `<leader>on` | Normal | Nota nueva |
+| `<leader>oo` | Normal | Abrir en la aplicación |
 | `<leader>os` | Normal | Buscar notas |
-| `<leader>oc` | Normal | Toggle checkbox |
-| `<leader>ot` | Normal | Nota de hoy (Daily) |
-| `<leader>op` | Normal | Pegar imagen |
-| `<leader>oT` | Normal | Insertar template |
+| `<leader>oq` | Normal | Cambiar de nota |
+| `<leader>ot` `<leader>oy` `<leader>om` | Normal | Nota de hoy, de ayer o de mañana |
+| `<leader>ob` | Normal | Notas que enlazan a esta |
+| `<leader>ol` | Normal | Enlaces de la nota |
+| `<leader>og` | Normal | Buscar por etiqueta |
+| `<leader>oc` | Normal | Alternar la casilla |
+| `<leader>op` | Normal | Pegar una imagen en la bóveda |
+| `<leader>oT` | Normal | Insertar una plantilla |
+| `<leader>or` | Normal | Renombrar la nota |
+| `<leader>oe` | Visual | Extraer a una nota nueva |
+| `<leader>ok` | Visual | Enlazar a una nota |
+| `<leader>oK` | Visual | Enlazar a una nota nueva |
 
-### Telekasten
+## Bases de datos
 
-| Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>zz` | Normal | Panel principal |
-| `<leader>zf` | Normal | Buscar notas |
-| `<leader>zn` | Normal | Nueva nota |
-| `<leader>zd` | Normal | Daily notes |
-
-## Bases de Datos (DBee)
-
-| Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>db` | Normal | Toggle DBee |
-| `<leader>do` | Normal | Abrir DBee |
-| `<leader>de` | Normal | Ejecutar Query |
-| `<leader>dn` | Normal | Página siguiente (Resultados) |
-| `<leader>dp` | Normal | Página anterior (Resultados) |
-
-## IA (Copilot Chat)
+Disponibles si SQL está activo en `lua/configs/languages.lua`.
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>cc` | Normal | Abrir Chat |
-| `<leader>ce` | Normal/Visual | Explicar código |
-| `<leader>ct` | Normal/Visual | Generar tests |
-| `<leader>cr` | Normal/Visual | Revisar código |
-| `<leader>cf` | Normal/Visual | Arreglar código |
-| `<leader>cd` | Normal/Visual | Generar documentación |
+| --- | --- | --- |
+| `<leader>du` | Normal | Abrir la interfaz de bases de datos |
+| `<C-Enter>` | Normal, Visual | Ejecutar el archivo o la selección |
 
-## Utilidades Varias
+## Mensajes y opciones
 
 | Atajo | Modo | Descripción |
-|-------|------|-------------|
-| `<leader>cp` | Normal | Selector de Color (Minty) |
-| `<localleader>cp`| Normal | Guardar color (Minty) |
-| `<localleader>p` | Normal | Pegar imagen del portapapeles |
-| `<leader>snl` | Normal | Noice: Último mensaje |
-| `<leader>snh` | Normal | Noice: Historial |
-| `<leader>snd` | Normal | Noice: Descartar todo |
+| --- | --- | --- |
+| `<leader>snl` | Normal | Último mensaje |
+| `<leader>sna` | Normal | Todos los mensajes |
+| `<leader>snh` | Normal | Historial de notificaciones |
+| `<leader>snt` | Normal | Buscar en las notificaciones |
+| `<leader>snd` | Normal | Descartar las notificaciones visibles |
+| `<leader>us` | Normal | Alternar la ortografía |
+| `<leader>uw` | Normal | Alternar el ajuste de línea |
+| `<leader>uc` | Normal | Alternar el ocultamiento de sintaxis |
+| `<leader>ud` | Normal | Alternar los diagnósticos |
+| `<leader>ug` | Normal | Alternar las guías de sangría |
+| `<leader>uD` | Normal | Atenuar lo que está fuera del bloque actual |
+| `<leader>uT` | Normal | Alternar el resaltado de treesitter |
+| `<leader>ub` | Normal | Alternar fondo claro u oscuro |
+| `<leader>wK` | Normal | Mostrar todos los atajos |
+| `<leader>wk` | Normal | Consultar un atajo |
+| `<leader>N` | Normal | Novedades de Neovim |
+| `<localleader>p` | Normal | Pegar una imagen del portapapeles |
+| `<C-=>` `<C-->` | Normal | Aumentar o reducir la fuente en Neovide |
 
+En Neovide, `<C-S-c>` copia la selección.

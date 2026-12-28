@@ -1,23 +1,37 @@
 local M = {}
 
-function M.parsers()
-    local parsers = { "bash", "fish", "lua", "luadoc", "toml", "vim", "vimdoc", "yaml" }
-    for _, language in ipairs(require("configs.languages").get_enabled_languages()) do
-        local path = ("lua/plugins/lang/%s/treesitter.lua"):format(language)
-        if #vim.api.nvim_get_runtime_file(path, false) > 0 then
-            local config = require("plugins.lang." .. language .. ".treesitter")
-            vim.list_extend(parsers, config.ensure_installed or {})
-        end
-    end
-    return vim.fn.uniq(vim.fn.sort(parsers))
-end
-
-function M.start()
-    if not pcall(vim.treesitter.start) then
+local function start(event)
+    if not pcall(vim.treesitter.start, event.buf) then
         return
     end
-    vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
-    vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    local window = vim.wo[0][0]
+    window.foldmethod = "expr"
+    window.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+    -- Sin consulta de indentación, nvim-treesitter devolvería siempre 0.
+    if vim.treesitter.query.get(vim.treesitter.get_parser(event.buf):lang(), "indents") then
+        vim.bo[event.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    end
+end
+
+function M.setup()
+    vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("LanguageTreesitter", { clear = true }),
+        callback = start,
+    })
+end
+
+---Parsers declarados por los perfiles activos que faltan o perdieron sus consultas.
+function M.missing()
+    local config = require("nvim-treesitter.config")
+    local installed, queries = config.get_installed("parsers"), config.get_install_dir("queries")
+    return vim.iter(require("configs.languages").collect("parsers"))
+        :filter(function(parser)
+            -- Las consultas son enlaces al directorio del plugin y se rompen si este cambia de sitio.
+            local provided = #vim.api.nvim_get_runtime_file("runtime/queries/" .. parser, false) > 0
+            local broken = provided and not vim.uv.fs_stat(vim.fs.joinpath(queries, parser))
+            return broken or not vim.list_contains(installed, parser)
+        end)
+        :totable()
 end
 
 return M

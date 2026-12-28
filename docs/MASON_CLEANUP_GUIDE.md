@@ -1,6 +1,6 @@
 # Limpieza manual de paquetes de Mason
 
-Al iniciar Neovim, se crea el archivo `nvim_language_state.json` si falta en el directorio de datos de Neovim. Guarda los perfiles habilitados, la fecha y la versión de Neovim. El inicio, el guardado de archivos y los cambios en los perfiles conservan los paquetes instalados y cualquier línea base existente.
+Al cargar Mason por primera vez, con `:Mason` o `:LanguageToolsInstall`, se crea el archivo `nvim_language_state.json` si falta en el directorio de datos de Neovim. Guarda los perfiles habilitados, la fecha y la versión de Neovim. El inicio, el guardado de archivos y los cambios en los perfiles conservan los paquetes instalados y cualquier línea base existente.
 
 ## Revisar y ejecutar una limpieza
 
@@ -11,7 +11,7 @@ Al iniciar Neovim, se crea el archivo `nvim_language_state.json` si falta en el 
    :lua vim.print(require('utils.lang_loader').get_state_info())
    ```
 
-3. Ejecuta la limpieza manual.
+3. Ejecuta la limpieza.
 
    ```vim
    :lua require('utils.lang_loader').manual_cleanup()
@@ -44,4 +44,4 @@ require("utils.mason_cleanup").setup({
 - Si el archivo es ilegible o inválido, la limpieza se detiene. Restaura una copia válida o ejecuta `update_language_state()` para adoptar los perfiles actuales.
 - Si desaparece la declaración de un perfil anterior, la limpieza muestra su nombre y conserva los paquetes instalados. Recupera la declaración para revisar sus herramientas o, tras revisar el inventario, adopta la configuración actual con `update_language_state()`.
 
-Para reinstalar herramientas declaradas y habilitadas, usa `:LanguageToolsInstall`. Para revertir una migración del perfil, restaura la configuración, el lockfile, los checkouts de plugins, los paquetes y enlaces de Mason, los parsers y la línea base de ese mismo perfil como un conjunto. [Actualización y reversión](./CIERRE_MODERNIZACION.md#actualización-y-reversión)
+Para reinstalar herramientas declaradas y habilitadas, usa `:LanguageToolsInstall`. Para revertir una migración del perfil, restaura la configuración, el lockfile `nvim-pack-lock.json`, los checkouts de plugins, los paquetes y enlaces de Mason, los parsers y la línea base de ese mismo perfil como un conjunto. [Actualización y reversión](./CIERRE_MODERNIZACION.md#actualización-y-reversión)
