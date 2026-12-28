@@ -84,7 +84,7 @@ Al cerrar el último búfer aparece el tablero.
 
 ## Código y LSP
 
-`gd`, `gD`, `gr`, `gi`, `ga*` y los de `<leader>` de esta tabla existen solo en búferes con un servidor LSP activo.
+Salvo `<leader>fm`, `<leader>/` y `<leader>ds`, los atajos de esta tabla existen solo en búferes con un servidor LSP activo.
 
 | Atajo | Modo | Descripción |
 | --- | --- | --- |
