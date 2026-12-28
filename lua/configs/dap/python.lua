@@ -9,10 +9,16 @@ local function use_project_python(config, on_config)
 end
 
 function dap.adapters.python(on_adapter, config)
-    local adapter = { type = "executable", command = "debugpy-adapter" }
+    local adapter
     if config.request == "attach" then
         local target = config.connect or config
         adapter = { type = "server", host = target.host or "127.0.0.1", port = target.port }
+    else
+        local command = require("utils.dap_command")("python")
+        if not command then
+            return
+        end
+        adapter = { type = "executable", command = command }
     end
     adapter.enrich_config = use_project_python
     adapter.options = { source_filetype = "python" }

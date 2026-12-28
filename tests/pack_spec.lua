@@ -36,12 +36,14 @@ pack.add({
     { "demo/event", event = { "User Ready", "InsertEnter" }, config = track("event") },
     {
         "demo/key",
-        keys = { {
-            "gz",
-            function()
-                vim.g.key = true
-            end,
-        } },
+        keys = {
+            {
+                "gz",
+                function()
+                    vim.g.key = true
+                end,
+            },
+        },
         config = track("key"),
     },
     { "demo/skipped", cond = false },

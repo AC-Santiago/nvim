@@ -9,6 +9,7 @@ return {
             package = "markdown-oxide",
             bin = "markdown-oxide",
             options = {
+                root_markers = { ".moxide.toml", ".obsidian", ".git" },
                 capabilities = { workspace = { didChangeWatchedFiles = { dynamicRegistration = true } } },
             },
         },

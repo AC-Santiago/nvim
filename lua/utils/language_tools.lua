@@ -127,7 +127,17 @@ end
 
 local function find_on_path(bin, windows)
     if not windows then
-        return vim.fn.exepath(bin)
+        -- uv.nvim antepone el entorno del proyecto y taparía las herramientas de Mason.
+        local path, active = vim.env.PATH, (vim.env.VIRTUAL_ENV or "") .. "/bin"
+        vim.env.PATH = table.concat(
+            vim.tbl_filter(function(directory)
+                return directory ~= active
+            end, vim.split(path or "", ":", { plain = true })),
+            ":"
+        )
+        local found = vim.fn.exepath(bin)
+        vim.env.PATH = path
+        return found ~= "" and found or vim.fn.exepath(bin)
     end
 
     local key = "NoDefaultCurrentDirectoryInExePath"

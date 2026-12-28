@@ -9,6 +9,7 @@ local api = vim.api
 ---@field event? string|string[] "Evento" o "Evento patrón"; "Later" espera al primer dibujado
 ---@field cmd? string|string[]
 ---@field keys? table[] { lhs, rhs, desc =, mode = }; un rhs de texto necesita su comando en `cmd`
+---@field lazy? boolean `true` lo deja solo para `deps` o `load()`
 ---@field config? fun()
 ---@field build? fun(path: string) Se ejecuta tras instalar o actualizar
 

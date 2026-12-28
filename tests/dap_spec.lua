@@ -25,6 +25,16 @@ package.loaded["utils.python"] = {
     end,
 }
 
+local command, notified = "/mason/adapter", 0
+package.loaded["utils.language_tools"] = {
+    command = function(tool)
+        return command and command .. "/" .. tool.bin, "not found"
+    end,
+}
+vim.notify = function()
+    notified = notified + 1
+end
+
 local languages = require("configs.languages")
 languages.python, languages.rust, languages.javascript = true, true, false
 require("configs.dap")
@@ -48,12 +58,22 @@ local function adapter(config)
     return result, config
 end
 local launch, config = adapter(dap.configurations.python[1])
-assert(launch.command == "debugpy-adapter" and config.pythonPath == "/project/.venv/bin/python")
+assert(launch.command == "/mason/adapter/debugpy-adapter" and config.pythonPath == "/project/.venv/bin/python")
 assert(dap.configurations.python[1].pythonPath == nil, "the interpreter is resolved on every launch")
 assert(select(2, adapter({ request = "launch", python = "py" })).pythonPath == nil)
 assert(adapter({ request = "attach", connect = { port = 5678 } }).port == 5678)
 
 require("configs.dap.javascript")
+local node
+local function on_adapter(value)
+    node = value
+end
+dap.adapters["pwa-node"](on_adapter)
+assert(node.executable.command == "/mason/adapter/js-debug-adapter")
+command, node = nil, nil
+dap.adapters["pwa-node"](on_adapter)
+dap.adapters.python(on_adapter, { request = "launch" })
+assert(node == nil and notified == 2, "an unusable adapter is reported and never launched")
 local filetypes = { javascript = 6, typescript = 6, javascriptreact = 6, typescriptreact = 6, vue = 2, svelte = 2 }
 for filetype, count in pairs(filetypes) do
     assert(#dap.configurations[filetype] == count, filetype)

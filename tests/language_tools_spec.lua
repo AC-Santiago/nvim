@@ -78,6 +78,19 @@ assert(tools.command({ id = "gofmt", role = "format" }, project) == gofmt)
 local gopls = executable(trusted, "gopls")
 vim.lsp.config("gopls", { cmd = { "gopls" } })
 assert(tools.command({ id = "gopls", role = "lsp" }, project) == gopls)
+local virtual_env = vim.env.VIRTUAL_ENV
+vim.env.VIRTUAL_ENV = project .. "/.venv"
+local bundled = executable(project .. "/.venv/bin", bin)
+vim.env.PATH = project .. "/.venv/bin:" .. trusted .. ":" .. path
+assert(
+    tools.command(implicit, project) == vim.uv.fs_realpath(good),
+    "the project environment must not hide trusted tools"
+)
+assert(vim.env.PATH:find(project .. "/.venv/bin:", 1, true) == 1, "the lookup restores PATH")
+vim.env.PATH = project .. "/.venv/bin:" .. path
+assert(tools.resolve(implicit) == vim.uv.fs_realpath(bundled))
+assert(not tools.command(implicit, project))
+vim.env.VIRTUAL_ENV = virtual_env
 vim.env.PATH = path
 
 local receipts = {

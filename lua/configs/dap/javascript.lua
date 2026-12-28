@@ -1,12 +1,17 @@
 local dap = require("dap")
 
 for _, adapter in ipairs({ "pwa-node", "pwa-chrome", "node-terminal" }) do
-    dap.adapters[adapter] = {
-        type = "server",
-        host = "localhost",
-        port = "${port}",
-        executable = { command = "js-debug-adapter", args = { "${port}" } },
-    }
+    dap.adapters[adapter] = function(on_adapter)
+        local command = require("utils.dap_command")("javascript")
+        if command then
+            on_adapter({
+                type = "server",
+                host = "localhost",
+                port = "${port}",
+                executable = { command = command, args = { "${port}" } },
+            })
+        end
+    end
 end
 
 local browser = vim.iter({
