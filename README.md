@@ -146,4 +146,4 @@ Con `NVIM_APPNAME=nvim-docs`, la misma configuración arranca en un modo reducid
 
 ## Licencia
 
-Dominio público, según [LICENSE](LICENSE) (Unlicense).
+[MIT](LICENSE)
