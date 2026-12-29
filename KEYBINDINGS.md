@@ -165,8 +165,10 @@ En Rust, `<localleader>da` elige un objetivo para depurar en lugar de pedir argu
 | `<leader>ap` | Normal, Visual | Elegir un prompt |
 | `<leader>ag` | Normal | Alternar Gemini |
 | `<leader>ao` | Normal | Alternar OpenCode |
+| `<leader>an` | Normal | [Agregar una CLI propia](README.md#cli-de-ia) con el comando que la abre |
+| `<leader>ah` | Normal, Visual | Enviar el archivo o las líneas elegidas a una IA abierta en herdr |
 
-Salvo `<C-y>`, no están disponibles en Windows.
+En Windows, `<C-y>` solo acepta la opción del menú, porque Copilot no se carga.
 
 ## Git
 

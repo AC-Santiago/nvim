@@ -4,12 +4,17 @@ local function cli(method, opts)
     end
 end
 
+local function util(module, method)
+    return function()
+        require("utils." .. module)[method]()
+    end
+end
+
 local installed = { filter = { installed = true } }
 
 return {
     {
         "folke/sidekick.nvim",
-        cond = vim.fn.has("win32") == 0,
         event = "LspAttach",
         keys = {
             { "<C-.>", cli("toggle", installed), desc = "IA: alternar CLI", mode = { "n", "t", "i", "x" } },
@@ -22,9 +27,14 @@ return {
             { "<leader>ap", cli("prompt"), desc = "IA: elegir prompt", mode = { "n", "x" } },
             { "<leader>ag", cli("toggle", { name = "gemini", focus = true }), desc = "IA: alternar Gemini" },
             { "<leader>ao", cli("toggle", { name = "opencode", focus = true }), desc = "IA: alternar OpenCode" },
+            { "<leader>an", util("ai_cli", "add"), desc = "IA: agregar CLI propia" },
+            { "<leader>ah", util("herdr", "send"), desc = "IA: enviar a herdr", mode = { "n", "x" } },
         },
         config = function()
-            require("sidekick").setup({ nes = { debounce = 100 } })
+            require("sidekick").setup({
+                nes = { debounce = 100 },
+                cli = { tools = require("utils.ai_cli").tools() },
+            })
             vim.lsp.inline_completion.enable()
         end,
     },

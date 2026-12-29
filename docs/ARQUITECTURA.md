@@ -267,6 +267,15 @@ Copilot no es una fuente de Blink. Es un servidor LSP: su texto aparece con
 `vim.lsp.inline_completion` y sus ediciones, con Sidekick. `<C-y>` prueba en orden la edición
 sugerida, el texto de Copilot y la opción del menú. Esa cadena está en `lua/mappings.lua`.
 
+### CLI de IA
+
+- `lua/utils/ai_cli.lua` guarda las CLI propias en `stdpath("data")/ai_cli.json` y las registra
+  en Sidekick. El comando se pasa entero a `sh -c`, o a `cmd.exe /s /c` en Windows, para que
+  admita comillas, argumentos y alias de Microsoft Store.
+- `lua/utils/herdr.lua` consulta los paneles con `herdr pane list` y `hc ls`. Con `herdr` solo
+  pulsa Enter si reconoce la IA. `hc send` siempre lo pulsa, así que las consolas de herdr-core
+  se omiten: el mensaje se ejecutaría como un comando.
+
 ### Fuente ortográfica de Blink
 
 La fuente `spell` solo ofrece sugerencias con la opción `spell` activa en la ventana. Con el
@@ -276,8 +285,9 @@ admite. Sus resultados aparecen antes que los del búfer.
 
 ### Diferencias en Windows
 
-- No se cargan nvim-dap y sus complementos, Sidekick, el servidor de Copilot ni la vista
-  previa de Typst en el navegador. Las imágenes de Snacks quedan desactivadas.
+- No se cargan nvim-dap y sus complementos, el servidor de Copilot ni la vista previa de Typst
+  en el navegador. Las imágenes de Snacks quedan desactivadas.
+- Sidekick abre las CLI de IA, pero no sugiere ediciones, porque dependen de Copilot.
 - El perfil `rust` está deshabilitado y `luacheck` no se declara.
 - `typstyle` no se instala con Mason. Neovim comprueba el ejecutable externo con `--version`
   antes de usarlo.
@@ -352,7 +362,7 @@ NVIM_LOG_FILE=/dev/null nvim --headless -u NONE -i NONE -l <(
 Ejecutar desde la raíz del repositorio las pruebas que no necesitan plugins:
 
 ```bash
-for spec in pack python ui dap obsidian mason_cleanup \
+for spec in pack python ui dap obsidian ai mason_cleanup \
   language_tools language_install language_settings language_treesitter; do
   nvim --headless -u NONE -i NONE -l "tests/${spec}_spec.lua" || echo "Falló: $spec"
 done
