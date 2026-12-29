@@ -55,7 +55,7 @@ nvim
 
 Python, Rust, Typst y Markdown vienen activos; Rust solo fuera de Windows. Lua siempre lo está. HTML, CSS, JavaScript con TypeScript y SQL se activan en `lua/configs/languages.lua`.
 
-En Windows no se cargan Copilot, Sidekick, la depuración, las imágenes ni la vista previa de Typst en el navegador. [Diferencias en Windows](docs/ARQUITECTURA.md#diferencias-en-windows)
+En Windows no se cargan Copilot, la depuración, las imágenes ni la vista previa de Typst en el navegador. [Diferencias en Windows](docs/ARQUITECTURA.md#diferencias-en-windows)
 
 ### Temas
 
@@ -72,6 +72,16 @@ Los dibujos usan bloques de texto con color real, así que funcionan en cualquie
 ### Foto en el tablero
 
 Guarda una imagen PNG en `assets/toby.png`. Git la ignora, así que cada equipo usa la suya. Se muestra si la terminal admite el protocolo de Kitty y la ventana tiene al menos 124 columnas. En otro caso, y siempre en Windows y en Neovide, el tablero muestra los dibujos.
+
+### CLI de IA
+
+`<leader>aa` abre dentro de Neovim una CLI de IA instalada, como Claude, Codex u OpenCode.
+
+Para usar otra, pulsa `<leader>an`, escribe el comando que la abre, con sus argumentos, y ponle un nombre. Se abre al momento y queda en la lista de `<leader>aa` y `<leader>as`. Si el nombre es el de una CLI conocida, por ejemplo `claude`, tu comando reemplaza al suyo.
+
+Los comandos se guardan en `ai_cli.json`, en la carpeta de datos de Neovim (`:echo stdpath("data")`), fuera del repositorio. Para quitar uno, bórralo de ese archivo y reinicia. No escribas claves en el comando: el archivo es texto sin cifrar.
+
+`<leader>ah` envía un mensaje con la ruta del archivo, o de las líneas elegidas, a una IA que ya esté abierta en [herdr](https://herdr.dev) o herdr-core. Si herdr no reconoce el programa del panel, solo escribe el mensaje y tú pulsas Enter.
 
 ### Notas de Obsidian
 
