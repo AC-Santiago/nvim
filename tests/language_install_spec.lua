@@ -190,6 +190,16 @@ local executable = vim.fn.executable
 vim.fn.executable = function(name)
     return name == "tree-sitter" and tree_sitter or executable(name)
 end
+local prebuilt = { available = false }
+package.loaded["utils.windows_parsers"] = {
+    enabled = function()
+        return prebuilt.available
+    end,
+    install = function(parsers)
+        prebuilt.requested = parsers
+        return { "rust" }
+    end,
+}
 package.loaded["mason-registry"].get_package = function(name)
     assert(name == "prettier")
     return {
@@ -254,5 +264,11 @@ wait_for(function()
     return refreshed == 5
 end)
 assert(#parser_installs == 1 and report:find("tree-sitter: external", 1, true) and report:find("python, rust", 1, true))
+prebuilt.available = true
+vim.cmd.LanguageToolsInstall()
+wait_for(function()
+    return refreshed == 6
+end)
+assert(vim.deep_equal(prebuilt.requested, missing_parsers) and report:find("build rust.", 1, true))
 vim.fn.delete(root, "rf")
 print("Explicit provisioning, shared packages, exclusions and retry checks passed.")

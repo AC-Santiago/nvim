@@ -121,7 +121,8 @@ Los campos de cada perfil y de cada herramienta están en la
 | `utils/language_tools.lua` | `resolve`, `command`, `workspace` y `web_workspace`: resolución y validación de ejecutables. |
 | `utils/language_lsp.lua` | `refresh()` combina los ajustes nativos con los del perfil, agrupa tipos de archivo por `id` y habilita los servidores que gestiona Neovim. |
 | `utils/language_install.lua` | `run()` instala los paquetes elegibles que faltan y vuelve a comprobarlos en la raíz capturada. |
-| `utils/language_command.lua` | Implementa `:LanguageToolsInstall`: instala, actualiza los adaptadores, compila los parsers que faltan y muestra el resultado. |
+| `utils/language_command.lua` | Implementa `:LanguageToolsInstall`: instala, actualiza los adaptadores, compila o descarga los parsers que faltan y muestra el resultado. |
+| `utils/windows_parsers.lua` | `install()` descarga en Windows x64 los parsers ya compilados; `packages` fija su versión y su SHA-256. |
 | `utils/lang_loader.lua` | `refresh_tools()` actualiza los adaptadores ya cargados; expone `init_state_tracking()`, `get_state_info()`, `manual_cleanup()` y `update_language_state()`. |
 | `utils/mason_cleanup.lua` | Lee y escribe la línea base, protege paquetes y ejecuta la desinstalación confirmada. |
 
@@ -158,7 +159,8 @@ Reglas de `language_tools`:
 - `:LanguageToolsInstall` (registrado en `lua/plugins/tools.lua`) instala las herramientas
   faltantes de los perfiles activos, adaptadores DAP incluidos, deduplicando por paquete de
   Mason. Al terminar actualiza los adaptadores cargados e instala los parsers que faltan o
-  perdieron sus consultas. Sin el CLI de Tree-sitter, lo indica en el resultado.
+  perdieron sus consultas. Sin el CLI de Tree-sitter, lo indica en el resultado; en Windows x64
+  descarga los que tienen paquete.
 - mason.nvim se carga con `:Mason`, `:MasonInstall`, `:MasonUpdate`,
   `:LanguageToolsInstall` o cuando `utils/mason_registry.lua` consulta el registro. Usa `PATH = "skip"` porque `options.lua` ya ajusta el `PATH`.
 - El estado vive en `nvim_language_state.json` dentro del directorio de datos de Neovim y se
@@ -181,6 +183,12 @@ Reglas de `language_tools`:
 parser disponible, esté o no declarado en un perfil. La sangría de nvim-treesitter se usa
 solo si el lenguaje tiene la consulta `indents`; si no, queda la del runtime. Los archivos se
 abren con los pliegues desplegados.
+
+En Windows x64 sin el CLI, `utils/windows_parsers.lua` descarga tras el primer dibujado los
+parsers que faltan, ya compilados, con el `curl` y el `tar` de Windows. Comprueba su SHA-256,
+los copia a `site/parser` y `site/queries` y activa Tree-sitter en los archivos a la vista. Un
+fallo se avisa y se reintenta en el siguiente arranque.
+[Paquetes y mantenimiento](./README_LANGUAGE_SYSTEM.md#parsers-en-windows-sin-compilador)
 
 ## LSP nativo
 
@@ -293,6 +301,7 @@ admite. Sus resultados aparecen antes que los del búfer.
 - `typstyle` no se instala con Mason. Neovim comprueba el ejecutable externo con `--version`
   antes de usarlo.
 - Solo se ejecutan los linters Ruff y Oxlint.
+- Sin el CLI de Tree-sitter, los parsers se descargan ya compilados. [Tree-sitter](#tree-sitter)
 - uv.nvim no activa el entorno `.venv` al abrir Python, porque escribiría un `PATH` inválido.
 - Los atajos de terminal abren PowerShell 7, también la de Microsoft Store, o Windows PowerShell si
   no está. `:terminal` y `:!` siguen usando `cmd`.
@@ -367,7 +376,7 @@ Ejecutar desde la raíz del repositorio las pruebas que no necesitan plugins:
 
 ```bash
 for spec in pack python ui dap obsidian ai mason_cleanup \
-  language_tools language_install language_settings language_treesitter; do
+  language_tools language_install language_settings language_treesitter windows_parsers; do
   nvim --headless -u NONE -i NONE -l "tests/${spec}_spec.lua" || echo "Falló: $spec"
 done
 ```

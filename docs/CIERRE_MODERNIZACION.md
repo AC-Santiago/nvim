@@ -34,9 +34,12 @@ La documentación vigente asociada es [README_LANGUAGE_SYSTEM.md](./README_LANGU
 
 ## Prerrequisitos y verificación en Windows
 
-Estos pasos se conservan porque el README y la guía de lenguajes siguen enlazándolos.
+Estos pasos se conservan porque la guía de lenguajes sigue enlazándolos.
 
 ### Preparar MSVC para Tree-sitter
+
+Solo hace falta para los parsers que no
+[se descargan ya compilados](./README_LANGUAGE_SYSTEM.md#parsers-en-windows-sin-compilador).
 
 `:TSInstall` ejecuta `tree-sitter build` y necesita `cl.exe`. Instala o modifica
 **Build Tools for Visual Studio** y selecciona **Desarrollo para el escritorio con C++**,
@@ -83,8 +86,8 @@ python -m pip --version
    `:PythonPath` con y sin un entorno virtual.
 2. Prepara el
    [Typstyle x64 oficial](./README_LANGUAGE_SYSTEM.md#ejecutables-externos-y-typstyle-en-windows)
-   y reinicia Neovim con la ruta absoluta configurada. Ejecuta `:TSInstall python typst` si
-   faltan esos parsers y después `:LanguageToolsInstall`. Comprueba en `:Mason` que se
+   y reinicia Neovim con la ruta absoluta configurada. Espera el aviso de que los
+   parsers están instalados y ejecuta `:LanguageToolsInstall`. Comprueba en `:Mason` que se
    instalaron Lua LS, Markdown Oxide, Pyrefly, Ruff y Tinymist. Ante un fallo, consulta
    `:MasonLog` y repite el comando después de corregirlo.
 3. Abre un archivo `.typ` y comprueba en `:ConformInfo` que el formateador `typstyle`

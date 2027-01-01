@@ -31,6 +31,8 @@ Si Neovim o un plugin instalado ya lo resuelve, no agregues otro plugin.
 | Color o dibujo | `lua/themes/<tema>.lua`; los grupos, en `lua/themes/highlights.lua` | Comprueba `toby` y `halo` |
 | Tablero, barra o pestañas | `lua/ui/` | |
 
+La documentación se actualiza siempre, en el mismo commit que el cambio. Además de lo que indica la tabla, busca en `README.md`, `KEYBINDINGS.md` y `docs/*.md` las menciones a lo que cambió y corrige las que dejen de ser ciertas.
+
 ## Especificaciones de plugins
 
 El cargador es `lua/pack.lua` y solo entiende los campos de su clase `pack.Spec`. Ignora en silencio los de lazy.nvim:
@@ -52,7 +54,7 @@ El cargador es `lua/pack.lua` y solo entiende los campos de su clase `pack.Spec`
 ## Lo que se rompe con facilidad
 
 - **Atajos**: `tests/mappings_spec.lua` compara los atajos reales con las tablas de tres columnas de `KEYBINDINGS.md` y rechaza los duplicados. Busca la tecla en los dos sitios antes de asignarla.
-- **Windows**: la misma configuración se usa en un Windows 11 sin permisos de administrador ni compilador de C. Protege lo que solo sirva en Linux con `vim.fn.has("win32")` y mira «Diferencias en Windows» en `docs/ARQUITECTURA.md`. Desde Linux no se puede probar: dilo al entregar.
+- **Windows**: la misma configuración se usa en un Windows 11 sin permisos de administrador ni compilador de C. Protege lo que solo sirva en Linux con `vim.fn.has("win32")` y mira «Diferencias en Windows» en `docs/ARQUITECTURA.md`. Un parser nuevo de un perfil activo allí necesita su paquete en `lua/utils/windows_parsers.lua`. Desde Linux no se puede probar: dilo al entregar.
 - **Perfil `nvim-docs`**: no carga `pack`, `ui` ni `mappings`, pero comparte `after/ftplugin/`, `lsp/`, `colors/` y `lua/themes/`. Un cambio ahí afecta a los dos perfiles.
 - **Versiones**: el PC con Windows puede tener Neovim 0.13. Evita las API obsoletas y no dependas de módulos `vim._*` sin `pcall`.
 

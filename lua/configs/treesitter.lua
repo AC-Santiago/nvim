@@ -18,6 +18,15 @@ function M.setup()
         group = vim.api.nvim_create_augroup("LanguageTreesitter", { clear = true }),
         callback = start,
     })
+    local prebuilt = require("utils.windows_parsers")
+    if prebuilt.enabled() then
+        vim.api.nvim_create_autocmd("UIEnter", {
+            once = true,
+            callback = vim.schedule_wrap(function()
+                prebuilt.install(M.missing())
+            end),
+        })
+    end
 end
 
 ---Parsers declarados por los perfiles activos que faltan o perdieron sus consultas.
