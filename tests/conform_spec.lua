@@ -11,6 +11,20 @@ assert(vim.deep_equal(conform.formatters_by_ft.lua, { "stylua" }))
 assert(not conform.formatters_by_ft.html)
 assert(plugin.cmd == "ConformInfo")
 
+local saves = #vim.api.nvim_get_autocmds({ event = "BufWritePre", group = "Conform" })
+assert(saves == 1, "formatting on save is registered")
+local formatted = 0
+local format = conform.format
+conform.format = function()
+    formatted = formatted + 1
+end
+vim.api.nvim_exec_autocmds("BufWritePre", { group = "Conform" })
+vim.g.format_on_save = false
+vim.api.nvim_exec_autocmds("BufWritePre", { group = "Conform" })
+vim.g.format_on_save = nil
+conform.format = format
+assert(formatted == 1, "the toggle turns formatting on save off")
+
 local languages = require("configs.languages")
 languages.css, languages.html, languages.javascript, languages.sql = true, true, true, true
 local config = require("configs.conform")

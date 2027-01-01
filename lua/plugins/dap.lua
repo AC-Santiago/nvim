@@ -8,13 +8,13 @@ local function key(suffix, desc, action)
 end
 
 local function conditional_breakpoint()
-    require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
+    require("dap").set_breakpoint(vim.fn.input("Condición: "))
 end
 
 local function run_with_args()
     require("dap").continue({
         before = function(config)
-            local args = require("dap.utils").splitstr(vim.fn.input("DAP Args: "))
+            local args = require("dap.utils").splitstr(vim.fn.input("Argumentos: "))
             return vim.tbl_extend("force", config, { args = args })
         end,
     })
@@ -30,26 +30,26 @@ return {
         deps = { "nvim-dap-ui", "nvim-dap-virtual-text" },
         cmd = { "DapContinue", "DapNew", "DapToggleBreakpoint", "DapToggleRepl", "DapShowLog" },
         keys = {
-            { "<localleader>d", "", desc = "+debug", mode = { "n", "v" } },
-            key("B", "Breakpoint Condition", conditional_breakpoint),
-            key("b", "Toggle Breakpoint", "toggle_breakpoint"),
-            key("c", "Continue", "continue"),
-            key("a", "Run with Args", run_with_args),
-            key("C", "Run to Cursor", "run_to_cursor"),
-            key("g", "Go to Line (No Execute)", "goto_"),
-            key("i", "Step Into", "step_into"),
-            key("j", "Down", "down"),
-            key("k", "Up", "up"),
-            key("l", "Run Last", "run_last"),
-            key("o", "Step Out", "step_out"),
-            key("O", "Step Over", "step_over"),
-            key("p", "Pause", "pause"),
-            key("r", "Toggle REPL", function()
+            { "<localleader>d", "", desc = "Depuración", mode = { "n", "v" } },
+            key("B", "Punto de interrupción condicional", conditional_breakpoint),
+            key("b", "Alternar punto de interrupción", "toggle_breakpoint"),
+            key("c", "Iniciar o continuar", "continue"),
+            key("a", "Iniciar con argumentos", run_with_args),
+            key("C", "Continuar hasta el cursor", "run_to_cursor"),
+            key("g", "Saltar a la línea sin ejecutar", "goto_"),
+            key("i", "Entrar en la función", "step_into"),
+            key("j", "Bajar en la pila", "down"),
+            key("k", "Subir en la pila", "up"),
+            key("l", "Repetir la última sesión", "run_last"),
+            key("o", "Salir de la función", "step_out"),
+            key("O", "Pasar a la línea siguiente", "step_over"),
+            key("p", "Pausar", "pause"),
+            key("r", "Alternar la consola", function()
                 require("dap").repl.toggle()
             end),
-            key("s", "Session", "session"),
-            key("t", "Terminate", "terminate"),
-            key("w", "Widgets", function()
+            key("s", "Sesión actual", "session"),
+            key("t", "Terminar", "terminate"),
+            key("w", "Valor bajo el cursor", function()
                 require("dap.ui.widgets").hover()
             end),
         },

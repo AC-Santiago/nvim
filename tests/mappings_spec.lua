@@ -31,7 +31,13 @@ vim.keymap.set = function(modes, lhs, rhs, opts)
     return set(modes, lhs, rhs, opts)
 end
 
+-- init.lua avisa de los fallos en vez de detenerse.
+local notify = vim.notify
+vim.notify = function(message, level)
+    assert((level or 0) < vim.log.levels.WARN, message)
+end
 dofile("init.lua")
+vim.notify = notify
 vim.api.nvim_exec_autocmds("LspAttach", { buffer = 0, data = { client_id = 0 } })
 require("configs.languages").rust = true
 vim.cmd.source("after/ftplugin/rust.lua")

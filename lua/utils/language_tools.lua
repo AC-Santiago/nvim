@@ -96,11 +96,11 @@ local function mason_target(tool, wrapper, bin)
         or vim.fs.basename(wrapper):lower() ~= (bin .. ".cmd"):lower()
         or not tool.package
     then
-        return nil, "unsupported Windows wrapper: " .. wrapper
+        return nil, "lanzador de Windows no admitido: " .. wrapper
     end
 
     if tool.package == "typstyle" then
-        return nil, "use the official Typstyle x64 executable as an absolute override instead of " .. wrapper
+        return nil, "usa el Typstyle x64 oficial: desinstala el de Mason o declara `executable` en lugar de " .. wrapper
     end
 
     local ok, target = pcall(function()
@@ -120,9 +120,9 @@ local function mason_target(tool, wrapper, bin)
         return normalize(target)
     end
     return nil,
-        "repair the Mason package or set an absolute native executable override for "
+        "repara el paquete de Mason o declara la ruta absoluta de un ejecutable en lugar de "
             .. wrapper
-            .. ". If local registry metadata is missing, run :MasonUpdate."
+            .. ". Si faltan los datos del registro local, ejecuta :MasonUpdate"
 end
 
 local function find_on_path(bin, windows)
@@ -159,14 +159,14 @@ end
 local function node_executable(workspace)
     local found = find_on_path("node.exe", true)
     if type(found) ~= "string" or found == "" then
-        return nil, "Node is required for the Windows web tools: install Node.js and rerun :LanguageToolsInstall"
+        return nil, "las herramientas web de Windows necesitan Node.js: instálalo y repite :LanguageToolsInstall"
     end
     local resolved = uv.fs_realpath(found)
     if not resolved or not windows_executable(resolved) then
-        return nil, "not a usable Node executable: " .. found
+        return nil, "no es un ejecutable de Node válido: " .. found
     end
     if workspace and contains(workspace, resolved) then
-        return nil, "put a trusted Node installation outside the workspace first on PATH: " .. normalize(resolved)
+        return nil, "pon primero en el PATH un Node de confianza fuera del proyecto: " .. normalize(resolved)
     end
     return normalize(resolved)
 end
@@ -180,23 +180,23 @@ end
 local function node_entry(tool, workspace)
     local entry = tool.node_entry
     if type(entry) ~= "string" or entry == "" then
-        return nil, "the Node entry override must be an absolute path"
+        return nil, "la entrada de Node debe ser una ruta absoluta"
     end
     if not absolute(entry) then
-        return nil, "the Node entry override must be an absolute path: " .. entry
+        return nil, "la entrada de Node debe ser una ruta absoluta: " .. entry
     end
     if command_shim(entry) then
-        return nil, "the Node entry override must be a Node script, not a command shim: " .. entry
+        return nil, "la entrada de Node debe ser un script, no un lanzador: " .. entry
     end
     local resolved = uv.fs_realpath(entry)
     if not resolved or not regular_file(resolved) then
-        return nil, "the Node entry override is not a readable file: " .. entry
+        return nil, "la entrada de Node no es un archivo legible: " .. entry
     end
     if command_shim(resolved) then
-        return nil, "the Node entry override resolves to a command shim: " .. normalize(resolved)
+        return nil, "la entrada de Node apunta a un lanzador: " .. normalize(resolved)
     end
     if workspace and contains(workspace, resolved) then
-        return nil, "the Node entry override must stay outside the workspace: " .. normalize(resolved)
+        return nil, "la entrada de Node debe estar fuera del proyecto: " .. normalize(resolved)
     end
     return normalize(resolved)
 end
@@ -205,47 +205,47 @@ end
 local function web_entry(spec, command)
     local root = uv.fs_realpath(mason_directory(spec.package))
     if not root then
-        return nil, "repair the Mason package " .. spec.package .. ": the package directory is missing"
+        return nil, "repara el paquete de Mason " .. spec.package .. ": falta su carpeta"
     end
     local receipt = read_json(root, "mason-receipt.json")
     if not receipt then
-        return nil, "repair the Mason package " .. spec.package .. ": the Mason receipt is missing or unreadable"
+        return nil, "repara el paquete de Mason " .. spec.package .. ": falta su recibo o no se puede leer"
     end
     local version = receipt.schema_version
     if version ~= "1.0" and version ~= "2.0" then
-        return nil, "unsupported Mason receipt schema " .. tostring(version) .. " for " .. spec.package
+        return nil, "formato de recibo de Mason no admitido, " .. tostring(version) .. ", en " .. spec.package
     end
     if receipt.name ~= spec.package then
-        return nil, "the Mason receipt declares " .. tostring(receipt.name) .. " instead of " .. spec.package
+        return nil, "el recibo de Mason declara " .. tostring(receipt.name) .. " en lugar de " .. spec.package
     end
     local link = M.receipt_link(receipt, command)
     if not link then
-        return nil, "the Mason receipt for " .. spec.package .. " does not register " .. command
+        return nil, "el recibo de Mason de " .. spec.package .. " no registra " .. command
     end
     local registered = slashes(link)
     if registered ~= "node_modules/.bin/" .. command .. ".cmd" then
-        return nil, "unsupported Mason link for " .. command .. ": " .. registered
+        return nil, "enlace de Mason no admitido para " .. command .. ": " .. registered
     end
     local target = uv.fs_realpath(root .. "/" .. registered)
     if not target or not regular_file(target) then
-        return nil, "the Mason link target for " .. command .. " is missing"
+        return nil, "falta el destino del enlace de Mason de " .. command
     end
     if not contains(root, target) then
-        return nil, "the Mason link target escapes the package directory: " .. normalize(target)
+        return nil, "el enlace de Mason sale de la carpeta del paquete: " .. normalize(target)
     end
     local npm_directory = uv.fs_realpath(root .. "/node_modules/" .. spec.npm)
     if not npm_directory then
-        return nil, "the npm package " .. spec.npm .. " is missing from " .. spec.package
+        return nil, "falta el paquete npm " .. spec.npm .. " en " .. spec.package
     end
     if not contains(root, npm_directory) then
-        return nil, "the npm package directory escapes the Mason package: " .. normalize(npm_directory)
+        return nil, "la carpeta del paquete npm sale del paquete de Mason: " .. normalize(npm_directory)
     end
     local manifest = read_json(npm_directory, "package.json")
     if not manifest then
-        return nil, "the npm manifest is missing for " .. spec.npm
+        return nil, "falta el manifiesto npm de " .. spec.npm
     end
     if manifest.name ~= spec.npm then
-        return nil, "the npm manifest declares " .. tostring(manifest.name) .. " instead of " .. spec.npm
+        return nil, "el manifiesto npm declara " .. tostring(manifest.name) .. " en lugar de " .. spec.npm
     end
     local value
     if type(manifest.bin) == "table" then
@@ -257,17 +257,17 @@ local function web_entry(spec, command)
         end
     end
     if not relative_link(value) then
-        return nil, "the npm manifest does not register the command " .. command
+        return nil, "el manifiesto npm no registra el comando " .. command
     end
     local entry = uv.fs_realpath(npm_directory .. "/" .. value)
     if not entry then
-        return nil, "the Node entry for " .. command .. " is missing: " .. value
+        return nil, "falta la entrada de Node de " .. command .. ": " .. value
     end
     if not contains(npm_directory, entry) then
-        return nil, "the Node entry escapes the npm package directory: " .. normalize(entry)
+        return nil, "la entrada de Node sale de la carpeta del paquete npm: " .. normalize(entry)
     end
     if command_shim(value) or command_shim(entry) or not regular_file(entry) then
-        return nil, "the Node entry is not a readable file: " .. normalize(entry)
+        return nil, "la entrada de Node no es un archivo legible: " .. normalize(entry)
     end
     return normalize(entry)
 end
@@ -291,13 +291,13 @@ end
 local function resolve_web(tool, spec, workspace)
     if tool.override_conflict then
         return nil,
-            "conflicting overrides for " .. tool.id .. ": keep one Node entry or one native executable",
+            "hay dos rutas declaradas para " .. tool.id .. ": deja la entrada de Node o el ejecutable, no ambos",
             "external"
     end
     if tool.node_entry ~= nil then
         if tool.executable ~= nil then
             return nil,
-                "conflicting overrides for " .. tool.id .. ": keep one Node entry or one native executable",
+                "hay dos rutas declaradas para " .. tool.id .. ": deja la entrada de Node o el ejecutable, no ambos",
                 "external"
         end
         local entry, reason = node_entry(tool, workspace)
@@ -313,19 +313,19 @@ local function resolve_web(tool, spec, workspace)
     if tool.executable ~= nil then
         local path = tool.executable
         if type(path) ~= "string" or not absolute(path) then
-            return nil, "the executable override must be an absolute path", "external"
+            return nil, "`executable` debe ser una ruta absoluta", "external"
         end
         local resolved = uv.fs_realpath(path)
         if not resolved or not windows_executable(resolved) then
-            return nil, "not a usable native executable: " .. path, "external"
+            return nil, "no es un ejecutable válido: " .. path, "external"
         end
         return normalize(resolved)
     end
     if tool.package and tool.package ~= spec.package then
-        return nil, "the " .. tool.id .. " record must declare the Mason package " .. spec.package, "external"
+        return nil, tool.id .. " debe declarar el paquete de Mason " .. spec.package, "external"
     end
     if tool.bin and tool.bin ~= spec.command then
-        return nil, "the " .. tool.id .. " record must declare the command " .. spec.command, "external"
+        return nil, tool.id .. " debe declarar el comando " .. spec.command, "external"
     end
 
     local command = spec.command
@@ -334,7 +334,7 @@ local function resolve_web(tool, spec, workspace)
         if found:lower():sub(-4) == ".cmd" then
             local wrapper = vim.fn.stdpath("data") .. "/mason/bin/" .. command .. ".cmd"
             if path_key(wrapper) ~= path_key(found) then
-                return nil, "unsupported Windows wrapper: " .. found, "unavailable"
+                return nil, "lanzador de Windows no admitido: " .. found, "unavailable"
             end
             local node, node_reason = node_executable(workspace)
             if not node then
@@ -342,17 +342,20 @@ local function resolve_web(tool, spec, workspace)
             end
             local entry, reason = web_entry(spec, command)
             if not entry then
-                return nil, reason .. ". Repair the Mason package or configure an external Node entry.", "unavailable"
+                return nil,
+                    reason .. ". Repara el paquete de Mason o declara una entrada de Node externa",
+                    "unavailable"
             end
             return node, nil, nil, entry
         end
         local resolved = uv.fs_realpath(found)
         if not resolved or not windows_executable(resolved) then
-            return nil, "not a usable native executable: " .. found, "unavailable"
+            return nil, "no es un ejecutable válido: " .. found, "unavailable"
         end
         if workspace and contains(workspace, resolved) then
             return nil,
-                "workspace-local executable requires an absolute override: " .. normalize(resolved),
+                "el ejecutable está dentro del proyecto; si es de confianza, declara su ruta en `executable`: "
+                    .. normalize(resolved),
                 "unavailable"
         end
         return normalize(resolved)
@@ -368,12 +371,12 @@ local function resolve_web(tool, spec, workspace)
     end)
     if not ok then
         return nil,
-            "cannot check the Mason package state for " .. spec.package .. ": " .. tostring(state),
+            "no se pudo consultar en Mason el estado de " .. spec.package .. ": " .. tostring(state),
             "unavailable"
     end
     if state then
         return nil,
-            "repair the Mason package " .. spec.package .. ": the package is installed without a usable " .. command,
+            "repara el paquete de Mason " .. spec.package .. ": está instalado, pero no ofrece " .. command,
             "unavailable"
     end
     local original_shell = vim.o.shell
@@ -382,9 +385,7 @@ local function resolve_web(tool, spec, workspace)
     vim.o.shell = original_shell
     if type(npm) ~= "string" or npm == "" then
         return nil,
-            "npm is required to provision the Mason package "
-                .. spec.package
-                .. ": install Node.js and rerun :LanguageToolsInstall",
+            "Mason necesita npm para instalar " .. spec.package .. ": instala Node.js y repite :LanguageToolsInstall",
             "external"
     end
     local npm_resolved = uv.fs_realpath(npm)
@@ -394,14 +395,14 @@ local function resolve_web(tool, spec, workspace)
         or not regular_file(npm_resolved)
         or (extension ~= ".exe" and extension ~= ".cmd" and extension ~= ".bat")
     then
-        return nil, "not a usable npm command: " .. npm, "external"
+        return nil, "no es un comando npm válido: " .. npm, "external"
     end
     if workspace and contains(workspace, npm_resolved) then
         return nil,
-            "put a trusted npm installation outside the workspace first on PATH: " .. normalize(npm_resolved),
+            "pon primero en el PATH un npm de confianza fuera del proyecto: " .. normalize(npm_resolved),
             "external"
     end
-    return nil, "not found on PATH: " .. command, "missing"
+    return nil, "no está en el PATH: " .. command, "missing"
 end
 
 function M.resolve(tool, workspace)
@@ -413,16 +414,16 @@ function M.resolve(tool, workspace)
     local path, bin = tool.executable, tool.bin
     if path ~= nil then
         if type(path) ~= "string" or not absolute(path) then
-            return nil, "the executable override must be an absolute path"
+            return nil, "`executable` debe ser una ruta absoluta"
         end
     else
         bin = bin or static_bin(tool)
         if type(bin) ~= "string" or bin == "" then
-            return nil, "configure `bin` for the dynamic command " .. tool.id
+            return nil, "declara `bin`, porque el comando de " .. tool.id .. " es dinámico"
         end
         path = find_on_path(bin, windows)
         if path == "" then
-            return nil, "not found on PATH: " .. bin, "missing"
+            return nil, "no está en el PATH: " .. bin, "missing"
         end
         if windows and path:lower():sub(-4) == ".cmd" then
             return mason_target(tool, path, bin)
@@ -434,7 +435,7 @@ function M.resolve(tool, workspace)
         not resolved
         or not (windows and windows_executable(resolved) or not windows and vim.fn.executable(resolved) == 1)
     then
-        return nil, "not a usable native executable: " .. path
+        return nil, "no es un ejecutable válido: " .. path
     end
     return normalize(resolved)
 end
@@ -444,11 +445,11 @@ function M.command(tool, workspace)
     if web then
         local root = workspace_root(workspace or vim.fn.getcwd())
         if not root then
-            return nil, "cannot resolve workspace: " .. tostring(workspace), "unavailable"
+            return nil, "no se encuentra la carpeta del proyecto: " .. tostring(workspace), "unavailable"
         end
         local path, reason, status, entry = resolve_web(tool, web, root)
         if entry and contains(root, entry) then
-            return nil, "the Node entry must stay outside the workspace: " .. entry, "unavailable"
+            return nil, "la entrada de Node debe estar fuera del proyecto: " .. entry, "unavailable"
         end
         return path, reason, status, entry
     end
@@ -460,10 +461,11 @@ function M.command(tool, workspace)
     if not tool.executable then
         local root = uv.fs_realpath(workspace or vim.fn.getcwd())
         if not root then
-            return nil, "cannot resolve workspace: " .. tostring(workspace)
+            return nil, "no se encuentra la carpeta del proyecto: " .. tostring(workspace)
         end
         if contains(root, path) then
-            return nil, "workspace-local executable requires an absolute override: " .. path
+            return nil,
+                "el ejecutable está dentro del proyecto; si es de confianza, declara su ruta en `executable`: " .. path
         end
     end
     return path

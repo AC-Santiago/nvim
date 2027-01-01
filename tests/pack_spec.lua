@@ -67,5 +67,39 @@ assert(#order == 4 and order[4] == "event", "each plugin loads once")
 vim.api.nvim_feedkeys("gz", "x", false)
 assert(vim.g.key and order[5] == "key")
 
+-- Un plugin roto o ausente avisa y no impide cargar los demás.
+fixture("broken", {})
+fixture("healthy", {})
+local warnings = {}
+vim.notify = function(message, level)
+    assert(level == vim.log.levels.WARN)
+    warnings[#warnings + 1] = message
+end
+local lockfile, stdpath = root .. "/nvim-pack-lock.json", vim.fn.stdpath
+vim.fn.writefile({ '{ "missing": "revisión fijada" }' }, lockfile)
+vim.fn.stdpath = function(name)
+    return name == "config" and root or stdpath(name)
+end
+vim.pack.add = function()
+    vim.fn.writefile({ "{}" }, lockfile)
+    error("sin red")
+end
+order = {}
+pack.add({
+    {
+        "demo/broken",
+        config = function()
+            error("config rota")
+        end,
+    },
+    { "demo/healthy", config = track("healthy") },
+    { "demo/missing", event = "User Missing", config = track("missing") },
+})
+vim.api.nvim_exec_autocmds("User", { pattern = "Missing" })
+assert(vim.deep_equal(order, { "healthy" }), "the remaining plugins still load")
+assert(#warnings == 3, vim.inspect(warnings))
+assert(vim.fn.readfile(lockfile)[1]:find("revisión fijada", 1, true), "a failed download keeps the pinned revisions")
+assert(warnings[1]:find("sin red", 1, true) and warnings[3]:find("missing.*no está instalado"))
+
 vim.fn.delete(root, "rf")
 print("pack loader checks passed")

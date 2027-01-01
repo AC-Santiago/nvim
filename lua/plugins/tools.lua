@@ -40,7 +40,7 @@ return {
             })
             require("utils.lang_loader").init_state_tracking()
             vim.api.nvim_create_user_command("LanguageToolsInstall", require("utils.language_command").run, {
-                desc = "Install missing tools for enabled language profiles",
+                desc = "Instalar las herramientas que faltan de los lenguajes activos",
             })
         end,
     },
