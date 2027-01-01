@@ -3,5 +3,6 @@ assets/*
 spell/es.utf-8.add
 .atl/
 .ovis/
-.claude/
+.claude/*
+!.claude/skills/
 nvim.log

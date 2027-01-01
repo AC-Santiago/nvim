@@ -277,7 +277,6 @@ Disponibles si SQL está activo en `lua/configs/languages.lua`.
 | `<leader>ug` | Normal | Alternar las guías de sangría |
 | `<leader>uD` | Normal | Atenuar lo que está fuera del bloque actual |
 | `<leader>uT` | Normal | Alternar el resaltado de treesitter |
-| `<leader>ub` | Normal | Alternar fondo claro u oscuro |
 | `<leader>wK` | Normal | Mostrar todos los atajos |
 | `<leader>wk` | Normal | Consultar un atajo |
 | `<leader>N` | Normal | Novedades de Neovim |
