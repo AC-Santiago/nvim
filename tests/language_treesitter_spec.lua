@@ -42,5 +42,21 @@ assert(
     "a parser without its queries must be reinstalled"
 )
 
+local requested
+package.loaded["utils.windows_parsers"] = {
+    enabled = function()
+        return true
+    end,
+    install = function(parsers)
+        requested = parsers
+    end,
+}
+treesitter.setup()
+vim.api.nvim_exec_autocmds("UIEnter", {})
+vim.wait(1000, function()
+    return requested ~= nil
+end, 10)
+assert(vim.deep_equal(requested, { "lua", "rust", "typst" }), "Windows downloads missing parsers on startup")
+
 vim.fn.delete(queries, "rf")
 print("Tree-sitter highlighting, folds, indentation and missing parser checks passed.")

@@ -16,8 +16,10 @@ return {
             require("configs.treesitter").setup()
         end,
         build = function()
-            require("pack").load("nvim-treesitter")
-            require("nvim-treesitter").update()
+            if vim.fn.executable("tree-sitter") == 1 then
+                require("pack").load("nvim-treesitter")
+                require("nvim-treesitter").update()
+            end
         end,
     },
     {

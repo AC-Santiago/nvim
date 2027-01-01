@@ -10,9 +10,20 @@ El funcionamiento interno está en [ARQUITECTURA.md](./ARQUITECTURA.md#sistema-d
 2. Reinicia Neovim. Los paquetes instalados permanecen en disco. [Cómo retirarlos](./MASON_CLEANUP_GUIDE.md)
 3. Si activaste un perfil, ejecuta `:LanguageToolsInstall` desde el proyecto.
 
-El comando usa los ejecutables disponibles y solicita a Mason los paquetes que falten. Varias entradas pueden compartir un paquete: el servidor, el linter y los formateadores de Ruff usan una sola instalación. También compila los parsers que falten, para lo que necesita el CLI de Tree-sitter.
+El comando usa los ejecutables disponibles y solicita a Mason los paquetes que falten. Varias entradas pueden compartir un paquete: el servidor, el linter y los formateadores de Ruff usan una sola instalación. También compila los parsers que falten, para lo que necesita el CLI de Tree-sitter. En Windows sin el CLI, [los descarga](#parsers-en-windows-sin-compilador).
 
 Si indica que una herramienta es externa, instálala con la distribución o el gestor de paquetes correspondiente. Si falla un paquete de Mason, consulta `:MasonLog`, corrige la causa y repite el comando.
+
+## Parsers en Windows sin compilador
+
+En Windows x64, si no está el CLI de Tree-sitter, Neovim descarga al abrirse los parsers que falten, ya compilados, y avisa al terminar. No necesita administrador. `:LanguageToolsInstall` hace lo mismo y sirve para reintentar.
+
+- Los archivos vienen de [rocks-binaries](https://github.com/lumen-oss/rocks-binaries), un proyecto ajeno a Neovim. La versión y el SHA-256 de cada uno están fijados en `lua/utils/windows_parsers.lua`; si no coinciden, no se instala.
+- Si el aviso dice que un parser no se pudo cargar, instala [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/es-es/cpp/windows/latest-supported-vc-redist) x64 o revisa si una política del equipo bloquea la DLL.
+- Hay paquetes para Bash, Fish, LuaDoc, Ninja, printf, Python, reStructuredText, TOML, Typst y YAML. Los de Lua, Markdown y Vim ya vienen con Neovim. Los perfiles web y SQL siguen necesitando el CLI y [MSVC](./CIERRE_MODERNIZACION.md#preparar-msvc-para-tree-sitter).
+- Para renovar uno o pasar a compilarlos con el CLI, cierra Neovim y borra su DLL de `nvim-data\site\parser`.
+
+Para agregar otro parser, anota en `M.packages` su versión y el SHA-256 del archivo `win32-x86_64.rock`. Comprueba antes que sus consultas no hereden de `ecma`, `jsx` o `html_tags`, que el paquete no incluye.
 
 ## Formato de un perfil
 

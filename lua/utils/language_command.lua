@@ -2,6 +2,10 @@ local M = {}
 
 local function install_parsers(report)
     local missing = require("configs.treesitter").missing()
+    local prebuilt = require("utils.windows_parsers")
+    if prebuilt.enabled() then
+        missing = prebuilt.install(missing)
+    end
     if #missing == 0 then
         return
     end
