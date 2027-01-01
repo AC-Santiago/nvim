@@ -19,7 +19,7 @@ Está dedicada a Toby, el perro del autor, y a Halo. Los dos tienen su tema de c
 - Neovim 0.12 o posterior.
 - Git.
 - ripgrep. En Windows, [se instala sin administrador](docs/README_LANGUAGE_SYSTEM.md#instalar-ripgrep-y-typst-en-windows-sin-administrador).
-- Tree-sitter CLI 0.26.1 o posterior, con `tar`, `curl` y un compilador de C. En Windows, [prepara MSVC](docs/CIERRE_MODERNIZACION.md#preparar-msvc-para-tree-sitter).
+- En Linux, Tree-sitter CLI 0.26.1 o posterior, con `tar`, `curl` y un compilador de C. En Windows x64 no hace falta: los parsers [se descargan ya compilados](docs/README_LANGUAGE_SYSTEM.md#parsers-en-windows-sin-compilador).
 - Una [Nerd Font](https://www.nerdfonts.com/).
 - Python 3 con `pip`, para las herramientas de Python que instala Mason.
 
@@ -49,7 +49,7 @@ nvim
 
 ## Primer arranque
 
-1. Abre `nvim`. `vim.pack` descarga los plugins que falten sin pedir confirmación.
+1. Abre `nvim`. `vim.pack` descarga los plugins que falten sin pedir confirmación. En Windows x64 también se descargan los parsers y un aviso indica cuándo terminan.
 2. Ejecuta `:LanguageToolsInstall`. Instala los servidores, formateadores, linters, depuradores y parsers de los lenguajes activos. En Windows, [configura antes Typstyle](docs/README_LANGUAGE_SYSTEM.md#ejecutables-externos-y-typstyle-en-windows).
 3. Para usar Copilot, abre un archivo de código, por ejemplo uno de Lua, y ejecuta `:LspCopilotSignIn`. El comando existe solo en búferes con Copilot conectado y no está disponible en Windows.
 
