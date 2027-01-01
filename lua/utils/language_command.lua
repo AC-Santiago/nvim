@@ -1,5 +1,14 @@
 local M = {}
 
+local labels = {
+    external = "externa",
+    failed = "falló",
+    in_progress = "en curso",
+    installed = "instalada",
+    unavailable = "no disponible",
+    unsupported = "sin paquete",
+}
+
 local function install_parsers(report)
     local missing = require("configs.treesitter").missing()
     local prebuilt = require("utils.windows_parsers")
@@ -12,7 +21,7 @@ local function install_parsers(report)
     if vim.fn.executable("tree-sitter") ~= 1 then
         report["tree-sitter"] = {
             status = "external",
-            message = "Install the tree-sitter CLI to build " .. table.concat(missing, ", ") .. ".",
+            message = "Instala el CLI de Tree-sitter para compilar " .. table.concat(missing, ", ") .. ".",
         }
         return
     end
@@ -26,10 +35,10 @@ local function finish(report)
     for _, name in ipairs(vim.fn.sort(vim.tbl_keys(report))) do
         local result = report[name]
         local message = result.message and (". " .. result.message) or ""
-        messages[#messages + 1] = ("%s: %s%s"):format(name, result.status, message)
+        messages[#messages + 1] = ("%s: %s%s"):format(name, labels[result.status], message)
     end
     if #messages == 0 then
-        messages[1] = "No language tools need installation."
+        messages[1] = "No falta ninguna herramienta de lenguaje."
     end
     vim.notify(table.concat(messages, "\n"), vim.log.levels.INFO)
 end
@@ -47,7 +56,7 @@ local function probe_typstyle(workspace, report)
         if not path then
             report[require("utils.language_install").report_key(typstyle)] = {
                 status = "external",
-                message = (message or "Typstyle unavailable") .. ". Use the official Windows x64 Typstyle executable.",
+                message = (message or "no disponible") .. ". Usa el ejecutable oficial de Typstyle para Windows x64.",
             }
         end
         finish(report)
@@ -67,7 +76,7 @@ function M.run()
         end
     end, windows and tools.web_workspace(bufnr) or nil)
     if not started then
-        vim.notify("Language tool installation is already running.", vim.log.levels.INFO)
+        vim.notify("La instalación de herramientas ya está en marcha.", vim.log.levels.INFO)
     end
 end
 

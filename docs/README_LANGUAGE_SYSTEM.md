@@ -20,10 +20,45 @@ En Windows x64, si no está el CLI de Tree-sitter, Neovim descarga al abrirse lo
 
 - Los archivos vienen de [rocks-binaries](https://github.com/lumen-oss/rocks-binaries), un proyecto ajeno a Neovim. La versión y el SHA-256 de cada uno están fijados en `lua/utils/windows_parsers.lua`; si no coinciden, no se instala.
 - Si el aviso dice que un parser no se pudo cargar, instala [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/es-es/cpp/windows/latest-supported-vc-redist) x64 o revisa si una política del equipo bloquea la DLL.
-- Hay paquetes para Bash, Fish, LuaDoc, Ninja, printf, Python, reStructuredText, TOML, Typst y YAML. Los de Lua, Markdown y Vim ya vienen con Neovim. Los perfiles web y SQL siguen necesitando el CLI y [MSVC](./CIERRE_MODERNIZACION.md#preparar-msvc-para-tree-sitter).
+- Hay paquetes para Bash, Fish, LuaDoc, Ninja, printf, Python, reStructuredText, TOML, Typst y YAML. Los de Lua, Markdown y Vim ya vienen con Neovim. Los perfiles web y SQL siguen necesitando el CLI y [MSVC](#preparar-msvc-para-tree-sitter).
 - Para renovar uno o pasar a compilarlos con el CLI, cierra Neovim y borra su DLL de `nvim-data\site\parser`.
 
 Para agregar otro parser, anota en `M.packages` su versión y el SHA-256 del archivo `win32-x86_64.rock`. Comprueba antes que sus consultas no hereden de `ecma`, `jsx` o `html_tags`, que el paquete no incluye.
+
+### Preparar MSVC para Tree-sitter
+
+Solo hace falta para los parsers que no se descargan ya compilados.
+
+`:TSInstall` ejecuta `tree-sitter build` y necesita `cl.exe`. Instala o modifica
+**Build Tools for Visual Studio** y selecciona **Desarrollo para el escritorio con C++**,
+con las herramientas MSVC x64/x86 y un SDK de Windows. Abre
+**x64 Native Tools Command Prompt for VS** y ejecuta `powershell -NoLogo` desde ahí, para
+que PowerShell herede las rutas del compilador, los encabezados y las bibliotecas del SDK.
+Si usas `NVIM_APPNAME`, vuelve a definir en esa sesión el valor del perfil que pruebas.
+
+Descarga el CLI de Tree-sitter para **Windows x64** y confirma qué ejecutable selecciona el
+`PATH` antes de abrir Neovim:
+
+```powershell
+$treeSitter = (Get-Command tree-sitter.exe -ErrorAction Stop).Source
+$treeSitter
+dumpbin /headers $treeSitter | Select-String 'machine'
+Get-Command cl.exe -ErrorAction Stop
+```
+
+Busca `8664 machine (x64)`. Si aparece `14C machine (x86)`, usa
+`Get-Command tree-sitter.exe -All` para identificar la copia que está primera en el `PATH`
+y dale prioridad a la versión x64. Abre Neovim desde esa PowerShell y comprueba que
+`:echo executable('cl.exe')` devuelve `1`.
+
+- Si Python o Typst se instalaron con el CLI x86 y Windows rechaza sus binarios, ejecuta
+  `:TSUninstall python typst`, espera a que termine y reinstálalos con
+  `:TSInstall python typst`. Los parsers de Lua y Markdown incluidos con Neovim siguen
+  disponibles.
+- Si el perfil rechaza las copias de `nvim-data/site/parser` (por ejemplo
+  `markdown_inline.so`) y los parsers incluidos cargan con `--clean`, retira las copias
+  con `:TSUninstall markdown markdown_inline` y reinicia. Si Lua da el mismo error,
+  confirma su copia incluida y recupéralo con `:TSUninstall lua`.
 
 ## Formato de un perfil
 
@@ -170,7 +205,7 @@ Para verificar la integración sin un proyecto propio, prepara un perfil desecha
 nvim --headless -i NONE -n -c 'luafile tests/neovim_web_smoke.lua'
 ```
 
-El smoke comprueba la conexión de HTML, CSS y VTSLS, la navegación en TypeScript, la salida de Prettier y la publicación y limpieza de diagnósticos de Oxlint. El [plan de verificación](designs/neovim-windows-web-rust.md#web-fixture-and-native-acceptance) detalla la prueba de instalación en la misma sesión y la recuperación con Prettier externo. Para comprobar la paridad, ejecuta el mismo smoke en Linux con los perfiles activos y el mismo lockfile.
+El smoke comprueba la conexión de HTML, CSS y VTSLS, la navegación en TypeScript, la salida de Prettier y la publicación y limpieza de diagnósticos de Oxlint. Para comprobar la paridad, ejecuta el mismo smoke en Linux con los perfiles activos y el mismo lockfile.
 
 La aceptación en Windows 11 nativo es anterior a la base actual. Cubrió la conexión de HTML en la misma sesión después de instalar con Mason, el smoke web con Prettier 3.10.1 y Oxlint 1.96.0, la repetición con Prettier externo y el regreso a Mason. Conviene repetirla en Windows con esta versión.
 
@@ -200,7 +235,7 @@ Abre una terminal nueva y comprueba `rg --version`, `typst --version` y `typstyl
 
 El campo `executable` admite una ruta absoluta a un ejecutable de confianza y tiene prioridad sobre el `PATH`. Úsalo si la primera coincidencia en el `PATH` está dentro del proyecto o apunta a un ejecutable que necesitas reemplazar. Reinicia Neovim después de editar la declaración.
 
-En Windows x64, descarga la versión oficial 0.15.2 de Typstyle y agrega su ruta absoluta en `lua/langs/typst.lua`. Mantén `install = not windows` para usar Mason en Linux y el ejecutable externo en Windows. [Archivos oficiales de Typstyle 0.15.2](https://github.com/typstyle-rs/typstyle/releases/expanded_assets/v0.15.2)
+En Windows, Typstyle no se instala con Mason. Basta con que el [ejecutable oficial x64](https://github.com/typstyle-rs/typstyle/releases) esté en el `PATH`, como lo deja [el paso anterior](#instalar-ripgrep-y-typst-en-windows-sin-administrador). Si lo tienes en otra carpeta, agrega su ruta absoluta en `lua/langs/typst.lua`.
 
 ```lua
 format = {
@@ -215,4 +250,17 @@ format = {
 },
 ```
 
-Después de reiniciar, ejecuta `:LanguageToolsInstall` para que Neovim compruebe `typstyle --version`. Abre un archivo `.typ` y consulta `:ConformInfo` para identificar el ejecutable que usa Conform. El acta recoge la aceptación general de Windows. Queda por registrar el SHA-256, la versión y el resultado individual de formato de Typstyle con el smoke. [Pasos para registrar el resultado](CIERRE_MODERNIZACION.md#ejecutar-la-aceptación-en-powershell) · [Cierre EGM](CIERRE_MODERNIZACION.md#cierre-egm)
+Reinicia y ejecuta `:LanguageToolsInstall` para que Neovim compruebe `typstyle --version`. Abre un archivo `.typ` y consulta `:ConformInfo` para ver qué ejecutable usa Conform.
+
+## Comprobar la configuración en Windows
+
+1. Abre un archivo, guárdalo y abre una terminal con `<leader>h`. Comprueba `:PythonPath` con y sin un entorno virtual.
+2. Espera el aviso de que los parsers están instalados, ejecuta `:LanguageToolsInstall` y después `:checkhealth configs`. Ante un fallo de Mason, consulta `:MasonLog` y repite el comando.
+3. Desde la raíz del repositorio, ejecuta el smoke. El código `0` confirma los parsers, los LSP y el formato de Typst.
+
+   ```powershell
+   nvim --headless -i NONE -n -c "luafile tests/neovim_language_smoke.lua"
+   $LASTEXITCODE
+   ```
+
+La última comprobación completa en un equipo con Windows 11 es del 23 de noviembre de 2026, anterior a la base actual.

@@ -1,6 +1,5 @@
 -- Web smoke test for the HTML, CSS and TypeScript profiles.
--- Implements the web fixture, the native acceptance checks and the Linux parity
--- comparisons described in docs/designs/neovim-windows-web-rust.md.
+-- The same fixture and checks run on Windows and Linux.
 
 local api = vim.api
 local windows = vim.fn.has("win32") == 1

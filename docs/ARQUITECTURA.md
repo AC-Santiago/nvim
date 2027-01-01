@@ -15,17 +15,35 @@ anteriores viven en el historial de git, no en el árbol de trabajo.
 1. Si `NVIM_APPNAME` es `nvim-docs`, carga `lua/profiles/docs.lua` y termina. Ese perfil no
    usa nada de lo que sigue. [Guía del perfil](./NEOVIM_DOCS_WINDOWS.md)
 2. Activa `vim.loader` y define `mapleader` (espacio) y `maplocalleader` (`\`).
-3. `options`: opciones del editor, intérprete de Python, portapapeles y ajustes de Neovide.
+3. `options`: opciones del editor, intérprete de Python, [portapapeles](#portapapeles) y ajustes de Neovide.
    También desactiva los proveedores de Node, Perl y Ruby y varios plugins incluidos, y
    antepone `mason/bin` al `PATH`.
 4. `pack`: instala los plugins que falten, carga los de inicio y registra los diferidos.
 5. `ui`: mensajes, tema, barra de estado y pestañas.
-6. `autocmds`: vuelve al tablero al cerrar el último búfer y deja las definiciones y
-   referencias de Markdown a `markdown-oxide` en lugar de `obsidian-ls`.
+6. `autocmds`: vuelve al tablero al cerrar el último búfer, abre cada archivo en la última
+   posición, guarda la [sesión](#sesiones) al salir y deja las definiciones y referencias de
+   Markdown a `markdown-oxide` en lugar de `obsidian-ls`.
 7. `mappings`: atajos globales y los que se crean en `LspAttach`.
 
-El portapapeles usa `unnamedplus`. Si el comando `dms` está disponible, se usa
-`dms cl copy` / `dms cl paste`.
+Los pasos 3 a 7 están aislados: si uno falla, se avisa y los demás arrancan igual, para poder
+arreglarlo desde el propio Neovim.
+
+### Portapapeles
+
+La opción `clipboard` es `unnamedplus`: copiar y pegar usan el portapapeles del sistema.
+
+- Si el comando `dms` está disponible, se usa `dms cl copy` / `dms cl paste`.
+- En un Linux sin entorno gráfico ni tmux, como una sesión SSH, lo copiado se envía al terminal con
+  OSC 52. Neovim no lo activa solo cuando `clipboard` tiene valor. `p` pega lo último copiado
+  dentro de Neovim, porque muchos terminales no dejan leer su portapapeles; para pegar lo que
+  copiaste fuera, usa el atajo de pegar del terminal.
+- En los demás casos, Neovim elige la herramienta. `:checkhealth configs` indica cuál.
+
+### Sesiones
+
+`lua/utils/session.lua` guarda con `:mksession` una sesión por carpeta de trabajo en
+`stdpath("state")/sessions`. Lo hace al salir si hay algún archivo abierto y Neovim se abrió sin
+archivos como argumento. Las terminales y los paneles laterales no se guardan.
 
 ### Carga de plugins
 
@@ -50,6 +68,11 @@ carga lo decide cada especificación.
 | `build` | Función que se ejecuta tras instalar o actualizar. |
 
 Sin `event`, `cmd`, `keys` ni `lazy`, el plugin se carga en el arranque.
+
+Un plugin que falta o cuya configuración da un error produce un aviso y no impide cargar los
+demás; un archivo de `lua/plugins/` con errores, tampoco. Si una descarga falla, `vim.pack` borra del
+lockfile la revisión de ese plugin; `pack.lua` restaura el archivo para que el siguiente arranque
+instale la revisión fijada y no la última.
 
 `require` no carga plugins. Antes de usar los módulos de uno diferido hay que llamar a
 `require("pack").load("nombre")`, como hace el atajo de formato con `conform.nvim`.
@@ -80,9 +103,9 @@ La depuración de Python usa la misma función.
 | `lua/pack.lua`, `nvim-pack-lock.json` | Carga de plugins y revisiones fijadas. |
 | `lua/plugins/` | Especificaciones de los plugins generales, por área. |
 | `lua/langs/<lenguaje>.lua` | Todo lo de un lenguaje: tipos de archivo, parsers, herramientas y plugins. |
-| `lua/configs/` | Lenguajes activos (`languages`) y ajustes de `lsp`, `lint`, `conform`, `treesitter`, `obsidian` y `rustaceanvim`. |
+| `lua/configs/` | Lenguajes activos (`languages`), ajustes de `lsp`, `lint`, `conform`, `treesitter`, `obsidian` y `rustaceanvim`, y `:checkhealth configs` (`health`). |
 | `lua/configs/dap/` | Interfaz de depuración y adaptadores por lenguaje. |
-| `lua/utils/` | Registro de lenguajes, resolución de ejecutables, instalación, LSP, intérprete de Python y limpieza de Mason. |
+| `lua/utils/` | Registro de lenguajes, resolución de ejecutables, instalación, LSP, intérprete de Python, limpieza de Mason, sesiones, CLI de IA y consola de Windows. |
 | `lua/ui/` | Inicio de la interfaz, tablero, barra de estado y pestañas. |
 | `colors/`, `lua/themes/` | Temas `toby` y `halo`: paleta, dibujos, iconos y grupos de resaltado. |
 | `lua/profiles/` | Perfil `nvim-docs`. |
@@ -144,7 +167,8 @@ Reglas de `language_tools`:
   su propia integración: `language_lsp` no los habilita.
 - En Windows, un wrapper `.cmd` de Mason se resuelve a través del recibo del paquete, que se
   consulta con `mason-registry`. `utils/mason_registry.lua` carga mason.nvim antes de usarlo.
-  `typstyle` no admite ese camino: requiere el ejecutable x64 oficial como override absoluto.
+  `typstyle` no admite ese camino: requiere el ejecutable x64 oficial, en el `PATH` o en
+  `executable`.
 - Las cinco herramientas web de Windows (`html`, `cssls`, `vtsls`, `prettier`,
   `oxlint`) siguen un contrato npm validado: recibo de Mason, enlace registrado,
   manifiesto y entrada Node. Se puede declarar una `node_entry` externa absoluta y
@@ -166,12 +190,13 @@ Reglas de `language_tools`:
 - El estado vive en `nvim_language_state.json` dentro del directorio de datos de Neovim y se
   crea al cargar mason.nvim. La limpieza preserva los paquetes de `base`, de los perfiles
   habilitados y de `protected_tools`; cada lista de candidatos exige confirmación explícita
-  **Yes**, incluso con un solo paquete. El procedimiento completo está en
+  **Sí**, incluso con un solo paquete. El procedimiento completo está en
   [MASON_CLEANUP_GUIDE.md](./MASON_CLEANUP_GUIDE.md).
 
 ### Formato y lint
 
 - Conform formatea al guardar con un límite de 500 ms. Si no hay formateador, usa el del LSP.
+  `<leader>uf` cambia `vim.g.format_on_save`, que lo desactiva cuando vale `false`.
 - nvim-lint se carga con los tipos de archivo que tienen linters activos y se ejecuta en
   `BufEnter`, `BufWritePost` e `InsertLeave`.
 - En Windows, `utils/windows_lint.lua` lanza Ruff y Oxlint directamente, porque nvim-lint
@@ -297,7 +322,9 @@ admite. Sus resultados aparecen antes que los del búfer.
 - No se cargan nvim-dap y sus complementos, el servidor de Copilot ni la vista previa de Typst
   en el navegador. Las imágenes de Snacks quedan desactivadas.
 - Sidekick abre las CLI de IA, pero no sugiere ediciones, porque dependen de Copilot.
-- El perfil `rust` está deshabilitado y `luacheck` no se declara.
+- El perfil `rust` está deshabilitado y `luacheck` no se declara. El diseño para activarlo, sin
+  implementar y anterior a la base actual, está en git:
+  `git show 4154891:docs/designs/neovim-windows-web-rust.md`.
 - `typstyle` no se instala con Mason. Neovim comprueba el ejecutable externo con `--version`
   antes de usarlo.
 - Solo se ejecutan los linters Ruff y Oxlint.
@@ -372,13 +399,11 @@ NVIM_LOG_FILE=/dev/null nvim --headless -u NONE -i NONE -l <(
 )
 ```
 
-Ejecutar desde la raíz del repositorio las pruebas que no necesitan plugins:
+Cada archivo `tests/*_spec.lua` se ejecuta por separado desde la raíz del repositorio. En Windows,
+donde no hay `check.sh`, es la forma de lanzarlos:
 
 ```bash
-for spec in pack python ui dap obsidian ai mason_cleanup \
-  language_tools language_install language_settings language_treesitter windows_parsers; do
-  nvim --headless -u NONE -i NONE -l "tests/${spec}_spec.lua" || echo "Falló: $spec"
-done
+nvim --headless -u NONE -i NONE -l tests/pack_spec.lua
 ```
 
 Tres pruebas necesitan un plugin instalado. `language_lsp_spec` lo recibe en `LSPCONFIG_RTP`,

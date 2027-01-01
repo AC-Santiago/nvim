@@ -3,7 +3,7 @@ local registry = require("utils.language_registry")
 
 local M = {}
 local running = false
-local retry = " Check :MasonLog, then rerun :LanguageToolsInstall or configure an absolute override."
+local retry = " Revisa :MasonLog y repite :LanguageToolsInstall, o declara una ruta absoluta en `executable`."
 
 function M.report_key(record)
     return ("%s (%s/%s)"):format(record.id, record.profile, record.role)
@@ -37,7 +37,7 @@ local function requests_for(workspace, web_workspace)
 end
 
 local function failure_message(detail)
-    local message = tostring(detail or "Mason did not complete the operation.")
+    local message = tostring(detail or "Mason no terminó la operación.")
     local length = vim.fn.strchars(message)
     if length > 1200 then
         message = "… " .. vim.fn.strcharpart(message, length - 1200)
@@ -48,20 +48,23 @@ end
 local function install_package(mason, name, records, workspace, web_workspace, finish)
     local ok, package = pcall(mason.get_package, name)
     if not ok then
-        finish("unsupported", ("Mason package unavailable: %s"):format(name))
+        finish("unsupported", ("Mason no tiene el paquete %s."):format(name))
         return
     end
     if package:is_installing() then
-        finish("in_progress", "Install already in progress. Rerun after it finishes.")
+        finish("in_progress", "Ya se está instalando. Repite el comando cuando termine.")
         return
     end
     if package:is_installed() then
-        finish("unavailable", "Installed package has no usable executable. Repair it or specify an override.")
+        finish(
+            "unavailable",
+            "Está instalado, pero no ofrece un ejecutable válido. Repáralo o declara `executable`."
+        )
         return
     end
 
     if not package:is_installable({}) then
-        finish("unsupported", "No Mason recipe for this platform. Configure an absolute executable override.")
+        finish("unsupported", "Mason no lo ofrece para este sistema. Declara una ruta absoluta en `executable`.")
         return
     end
 
@@ -133,7 +136,7 @@ function M.run(workspace, complete, web_workspace)
                     package_finished("failed", failure_message(failure))
                 end
             else
-                package_finished("failed", "Cannot refresh Mason registry. " .. failure_message(detail))
+                package_finished("failed", "No se pudo actualizar el registro de Mason. " .. failure_message(detail))
             end
         end
     end

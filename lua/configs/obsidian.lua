@@ -10,22 +10,22 @@ end
 
 M.keys = {
     key("n", "new", "Nueva nota"),
-    key("o", "open", "Abrir en app"),
+    key("o", "open", "Abrir en la aplicación"),
     key("s", "search", "Buscar notas"),
     key("q", "quick_switch", "Cambiar nota"),
     key("t", "today", "Nota de hoy"),
     key("y", "yesterday", "Nota de ayer"),
     key("m", "tomorrow", "Nota de mañana"),
-    key("b", "backlinks", "Backlinks"),
-    key("l", "links", "Links en nota"),
-    key("g", "tags", "Buscar por tags"),
-    key("c", "toggle_checkbox", "Toggle checkbox"),
+    key("b", "backlinks", "Notas que enlazan a esta"),
+    key("l", "links", "Enlaces de la nota"),
+    key("g", "tags", "Buscar por etiqueta"),
+    key("c", "toggle_checkbox", "Alternar casilla"),
     key("p", "paste_img", "Pegar imagen"),
-    key("T", "template", "Insertar template"),
+    key("T", "template", "Insertar plantilla"),
     key("r", "rename", "Renombrar nota"),
     key("e", "extract_note", "Extraer a nueva nota", "v"),
-    key("k", "link", "Crear link", "v"),
-    key("K", "link_new", "Link a nueva nota", "v"),
+    key("k", "link", "Enlazar a una nota", "v"),
+    key("K", "link_new", "Enlazar a una nota nueva", "v"),
 }
 
 local function date(format, offset)

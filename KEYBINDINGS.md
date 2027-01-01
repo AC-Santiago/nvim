@@ -25,6 +25,7 @@ comprueba que coincidan con los reales. Las de dos columnas son teclas propias d
 | `<C-b>` `<C-e>` | Inserción | Ir al inicio o al final de la línea |
 | `<C-h>` `<C-j>` `<C-k>` `<C-l>` | Inserción | Mover el cursor |
 
+`%` salta entre paréntesis y también entre palabras que se corresponden, como `if` y `end` en Lua.
 Los pliegues usan las teclas nativas: `zR` abre todos, `zM` los cierra y `za` alterna el actual.
 
 ## Búferes y ventanas
@@ -41,6 +42,7 @@ Los pliegues usan las teclas nativas: `zR` abre todos, `zM` los cierra y `za` al
 | `<leader>.` | Normal | Alternar el borrador |
 | `<leader>S` | Normal | Elegir un borrador |
 | `<leader>cR` | Normal | Renombrar el archivo y avisar al LSP |
+| `<leader>qs` | Normal | [Recuperar la sesión](README.md#sesiones) de la carpeta |
 
 Al cerrar el último búfer aparece el tablero.
 
@@ -274,6 +276,7 @@ Disponibles si SQL está activo en `lua/configs/languages.lua`.
 | `<leader>uw` | Normal | Alternar el ajuste de línea |
 | `<leader>uc` | Normal | Alternar el ocultamiento de sintaxis |
 | `<leader>ud` | Normal | Alternar los diagnósticos |
+| `<leader>uf` | Normal | Alternar el formato al guardar |
 | `<leader>ug` | Normal | Alternar las guías de sangría |
 | `<leader>uD` | Normal | Atenuar lo que está fuera del bloque actual |
 | `<leader>uT` | Normal | Alternar el resaltado de treesitter |

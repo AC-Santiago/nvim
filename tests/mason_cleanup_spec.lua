@@ -21,7 +21,7 @@ local installed = {
 local attempts, callbacks, notices, prompts = {}, {}, {}, {}
 local answer
 vim.fn.confirm = function(prompt, choices, default)
-    assert(choices == "&Yes\n&No" and default == 2, "cleanup must default to keeping packages")
+    assert(choices == "&Sí\n&No" and default == 2, "cleanup must default to keeping packages")
     prompts[#prompts + 1] = prompt
     return answer
 end
@@ -116,7 +116,7 @@ end
 answer, notices = 1, {}
 loader.manual_cleanup()
 assert(vim.deep_equal(attempts, { "sql-formatter" }))
-assert(not contains_notice("Uninstalled"), "uninstall was reported before Mason completed")
+assert(not contains_notice("Se desinstaló"), "uninstall was reported before Mason completed")
 complete("sql-formatter", true)
 assert(contains_notice("sql-formatter"), "completed removal should be reported")
 assert(vim.fn.readfile(state)[1] == baseline, "manual cleanup should preserve the baseline")
@@ -154,7 +154,7 @@ loader.manual_cleanup()
 assert(vim.deep_equal(attempts, { "html-lsp" }), "the LSP record should resolve to its Mason package")
 complete("html-lsp", true, nil, true)
 assert(
-    contains_notice("Could not uninstall html-lsp"),
+    contains_notice("No se pudo desinstalar html-lsp"),
     "a package still installed after completion must be reported as a failure"
 )
 attempts, notices = {}, {}

@@ -21,10 +21,12 @@ Está dedicada a Toby, el perro del autor, y a Halo. Los dos tienen su tema de c
 - ripgrep. En Windows, [se instala sin administrador](docs/README_LANGUAGE_SYSTEM.md#instalar-ripgrep-y-typst-en-windows-sin-administrador).
 - En Linux, Tree-sitter CLI 0.26.1 o posterior, con `tar`, `curl` y un compilador de C. En Windows x64 no hace falta: los parsers [se descargan ya compilados](docs/README_LANGUAGE_SYSTEM.md#parsers-en-windows-sin-compilador).
 - Una [Nerd Font](https://www.nerdfonts.com/).
-- Python 3 con `pip`, para las herramientas de Python que instala Mason.
+- Python 3 con `venv`, para las herramientas de Python que instala Mason. En Debian y Ubuntu es el paquete `python3-venv`.
 
 Opcionales:
 
+- luacheck, para ver los diagnósticos de Lua. Mason no lo instala y no se usa en Windows.
+- wl-clipboard o xclip, para compartir el portapapeles en Linux. [Por SSH no hacen falta](docs/ARQUITECTURA.md#portapapeles).
 - lazygit, para abrirlo dentro del editor.
 - Node.js y npm, para Copilot y las herramientas web.
 - `gh`, para buscar issues y pull requests.
@@ -50,8 +52,11 @@ nvim
 ## Primer arranque
 
 1. Abre `nvim`. `vim.pack` descarga los plugins que falten sin pedir confirmación. En Windows x64 también se descargan los parsers y un aviso indica cuándo terminan.
-2. Ejecuta `:LanguageToolsInstall`. Instala los servidores, formateadores, linters, depuradores y parsers de los lenguajes activos. En Windows, [configura antes Typstyle](docs/README_LANGUAGE_SYSTEM.md#ejecutables-externos-y-typstyle-en-windows).
+2. Ejecuta `:LanguageToolsInstall`. Instala los servidores, formateadores, linters, depuradores y parsers de los lenguajes activos. En Windows, [instala antes Typstyle](docs/README_LANGUAGE_SYSTEM.md#instalar-ripgrep-y-typst-en-windows-sin-administrador).
 3. Para usar Copilot, abre un archivo de código, por ejemplo uno de Lua, y ejecuta `:LspCopilotSignIn`. El comando existe solo en búferes con Copilot conectado y no está disponible en Windows.
+4. Ejecuta `:checkhealth configs`. Indica qué requisito o herramienta falta y para qué sirve.
+
+Si un plugin falla o no se puede descargar, Neovim avisa y arranca con los demás. Los avisos anteriores se ven con `<leader>snh`.
 
 Python, Rust, Typst y Markdown vienen activos; Rust solo fuera de Windows. Lua siempre lo está. HTML, CSS, JavaScript con TypeScript y SQL se activan en `lua/configs/languages.lua`.
 
@@ -72,6 +77,14 @@ Los dibujos usan bloques de texto con color real, así que funcionan en cualquie
 ### Foto en el tablero
 
 Guarda una imagen PNG en `assets/toby.png`. Git la ignora, así que cada equipo usa la suya. Se muestra si la terminal admite el protocolo de Kitty y la ventana tiene al menos 124 columnas. En otro caso, y siempre en Windows y en Neovide, el tablero muestra los dibujos.
+
+### Sesiones
+
+Al salir se guardan las ventanas, las pestañas y los archivos abiertos de la carpeta. Para recuperarlos, abre `nvim` en esa carpeta y pulsa `s` en el tablero, o `<leader>qs` en cualquier momento. Abrir un archivo suelto con `nvim archivo` no cambia la sesión guardada.
+
+### Formato al guardar
+
+Los archivos se formatean al guardar. En Python también se quitan los imports sin usar. Para desactivarlo hasta cerrar Neovim, por ejemplo en un proyecto ajeno, pulsa `<leader>uf`. `<leader>fm` formatea cuando tú quieras.
 
 ### CLI de IA
 

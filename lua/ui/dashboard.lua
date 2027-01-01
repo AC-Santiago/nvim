@@ -112,6 +112,15 @@ return {
             { icon = "\u{f022} ", key = "g", desc = "Buscar texto", action = ":lua Snacks.picker.grep()" },
             { icon = "\u{f0c5} ", key = "r", desc = "Archivos recientes", action = ":lua Snacks.picker.recent()" },
             {
+                icon = "\u{f1da} ",
+                key = "s",
+                desc = "Recuperar la sesión",
+                action = ":lua require('utils.session').restore()",
+                enabled = function()
+                    return require("utils.session").exists()
+                end,
+            },
+            {
                 icon = "\u{f423} ",
                 key = "c",
                 desc = "Configuración",

@@ -30,7 +30,7 @@ local function names(buffers)
 end
 
 local function cell(buffer, name, selected)
-    local icon, group = require("mini.icons").get("file", name)
+    local icon, group = require("ui.icon")("file", name)
     local modified = vim.bo[buffer].modified and " ●" or ""
     local base = selected and "TabLineSel" or "TabLine"
     return {

@@ -28,7 +28,7 @@ local function kind_icon(ctx)
     if ctx.source_id == "spell" then
         return ctx.item.preselect and "✓" or "📝"
     end
-    return require("mini.icons").get("lsp", ctx.kind) .. ctx.icon_gap
+    return require("ui.icon")("lsp", ctx.kind) .. ctx.icon_gap
 end
 
 local function source_name(ctx)

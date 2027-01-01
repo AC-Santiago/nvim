@@ -84,7 +84,7 @@ local function write_state(replace)
         write_error = rename_error
     end
     vim.uv.fs_unlink(path)
-    return nil, write_error or close_error or "Incomplete write"
+    return nil, write_error or close_error or "escritura incompleta"
 end
 
 local function state_notice(written, error_message, success_message)
@@ -94,7 +94,7 @@ local function state_notice(written, error_message, success_message)
         end
     else
         vim.notify(
-            ("Could not write language snapshot %s (%s)."):format(state_file, error_message),
+            ("No se pudo escribir la línea base %s (%s)."):format(state_file, error_message),
             vim.log.levels.WARN
         )
     end
@@ -112,11 +112,11 @@ end
 
 function M.save_current_state()
     if running then
-        vim.notify("Wait for Mason cleanup to finish before updating the baseline.", vim.log.levels.WARN)
+        vim.notify("Espera a que termine la limpieza de Mason para actualizar la línea base.", vim.log.levels.WARN)
         return false
     end
     local written, err = write_state(true)
-    return state_notice(written, err, "Language cleanup baseline updated.")
+    return state_notice(written, err, "Línea base de lenguajes actualizada.")
 end
 
 function M.setup(config)
@@ -186,22 +186,22 @@ end
 
 function M.cleanup_disabled_languages()
     if running then
-        vim.notify("Mason cleanup is already running.", vim.log.levels.INFO)
+        vim.notify("La limpieza de Mason ya está en marcha.", vim.log.levels.INFO)
         return false
     end
     local previous, state = M.load_previous_state()
     if state == "missing" then
         local initialized = M.init_state()
         if initialized then
-            vim.notify("Language cleanup baseline initialized.", vim.log.levels.INFO)
+            vim.notify("Línea base de lenguajes creada.", vim.log.levels.INFO)
         end
         return initialized
     end
     if state == "invalid" then
         vim.notify(
             (
-                "Unreadable or invalid language snapshot at %s. Restore it or run "
-                .. ":lua require('utils.lang_loader').update_language_state() to accept the current baseline."
+                "La línea base %s no se puede leer o no es válida. Restáurala o adopta los perfiles actuales con "
+                .. ":lua require('utils.lang_loader').update_language_state()"
             ):format(state_file),
             vim.log.levels.WARN
         )
@@ -218,7 +218,7 @@ function M.cleanup_disabled_languages()
     end
     if #unknown > 0 then
         vim.notify(
-            ("No declaration found for previous language profiles %s. Kept installed packages."):format(
+            ("Ya no existen estos perfiles de la línea base: %s. No se desinstaló ningún paquete."):format(
                 table.concat(unknown, ", ")
             ),
             vim.log.levels.WARN
@@ -231,17 +231,23 @@ function M.cleanup_disabled_languages()
     if #candidates > 0 then
         local ok, result = pcall(require("utils.mason_registry"))
         if not ok then
-            vim.notify("Cannot load Mason's registry. Check :MasonLog and rerun cleanup.", vim.log.levels.WARN)
+            vim.notify(
+                "No se pudo cargar el registro de Mason. Revisa :MasonLog y repite la limpieza.",
+                vim.log.levels.WARN
+            )
             return false
         end
         mason = result
         candidates = vim.tbl_filter(mason.is_installed, candidates)
     end
     if #candidates == 0 then
-        vim.notify("No installed Mason packages need cleanup.", vim.log.levels.INFO)
+        vim.notify("No hay paquetes de Mason que limpiar.", vim.log.levels.INFO)
         return true
     end
-    if vim.fn.confirm("Uninstall these Mason packages?\n" .. table.concat(candidates, "\n"), "&Yes\n&No", 2) ~= 1 then
+    if
+        vim.fn.confirm("¿Desinstalar estos paquetes de Mason?\n" .. table.concat(candidates, "\n"), "&Sí\n&No", 2)
+        ~= 1
+    then
         return false
     end
 
@@ -257,13 +263,16 @@ function M.cleanup_disabled_languages()
             remaining = remaining - 1
             running = remaining > 0
             if success and not mason.is_installed(name) then
-                vim.notify("Uninstalled " .. name .. ".", vim.log.levels.INFO)
+                vim.notify("Se desinstaló " .. name .. ".", vim.log.levels.INFO)
             else
                 if success then
-                    detail = "Mason still reports the package as installed"
+                    detail = "Mason lo sigue dando por instalado"
                 end
                 vim.notify(
-                    ("Could not uninstall %s (%s). Check :MasonLog and rerun cleanup."):format(name, tostring(detail)),
+                    ("No se pudo desinstalar %s (%s). Revisa :MasonLog y repite la limpieza."):format(
+                        name,
+                        tostring(detail)
+                    ),
                     vim.log.levels.WARN
                 )
             end

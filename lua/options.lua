@@ -21,6 +21,7 @@ o.showmode = false
 o.splitkeep = "screen"
 o.splitbelow = true
 o.splitright = true
+o.scrolloff = 5
 o.winborder = "rounded"
 o.pumblend = 20
 opt.fillchars = { eob = " ", fold = " " }
@@ -35,6 +36,8 @@ o.smartcase = true
 o.mouse = "a"
 o.clipboard = "unnamedplus"
 o.undofile = true
+o.confirm = true
+o.sessionoptions = "buffers,curdir,help,tabpages,winsize"
 o.timeoutlen = 400
 o.updatetime = 250
 opt.whichwrap:append("<>[]hl")
@@ -44,12 +47,16 @@ g.loaded_perl_provider = 0
 g.loaded_ruby_provider = 0
 g.python3_host_prog = require("utils.python").path()
 
-for _, plugin in ipairs({ "gzip", "matchit", "tarPlugin", "tutor_mode_plugin", "zipPlugin" }) do
+for _, plugin in ipairs({ "gzip", "tarPlugin", "tutor_mode_plugin", "zipPlugin" }) do
     g["loaded_" .. plugin] = 1
 end
 
 local mason = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin")
 vim.env.PATH = mason .. (windows and ";" or ":") .. vim.env.PATH
+
+local function unset(variable)
+    return (vim.env[variable] or "") == ""
+end
 
 if vim.fn.executable("dms") == 1 then
     local copy, paste = { "dms", "cl", "copy" }, { "dms", "cl", "paste" }
@@ -58,6 +65,24 @@ if vim.fn.executable("dms") == 1 then
         copy = { ["+"] = copy, ["*"] = copy },
         paste = { ["+"] = paste, ["*"] = paste },
         cache_enabled = 0,
+    }
+elseif vim.fn.has("linux") == 1 and unset("DISPLAY") and unset("WAYLAND_DISPLAY") and unset("TMUX") then
+    -- Por SSH, el terminal copia con OSC 52. Leer de él puede bloquear cada `p`: se pega lo último copiado aquí.
+    local osc52, copied = require("vim.ui.clipboard.osc52"), { { "" }, "v" }
+    local function copy(register)
+        local send = osc52.copy(register)
+        return function(lines, kind)
+            copied = { lines, kind }
+            send(lines)
+        end
+    end
+    local function paste()
+        return copied
+    end
+    g.clipboard = {
+        name = "OSC 52",
+        copy = { ["+"] = copy("+"), ["*"] = copy("*") },
+        paste = { ["+"] = paste, ["*"] = paste },
     }
 end
 
