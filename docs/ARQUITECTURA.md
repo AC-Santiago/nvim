@@ -90,6 +90,7 @@ La depuración de Python usa la misma función.
 | `after/ftplugin/` | Ajustes por tipo de archivo (Markdown, Rust, Typst y consola de depuración). |
 | `assets/` | Foto opcional del tablero. Está en `.gitignore`: es local. |
 | `tests/` | Especificaciones y smoke tests ejecutables con Neovim headless. |
+| `.claude/skills/nvim-config/` | Instrucciones para que Claude Code trabaje en este repositorio y `check.sh`, que lo comprueba. |
 
 ## Sistema de lenguajes
 
@@ -349,6 +350,9 @@ El selector de temas guarda la elección confirmada en `theme.txt`, dentro del d
 datos. Al arrancar se restaura; si el tema guardado no existe, se usa `toby`.
 
 ## Verificación
+
+En Linux, `.claude/skills/nvim-config/scripts/check.sh` ejecuta formato, lint, las pruebas y los smoke de
+lenguajes y de `nvim-docs`. Los comandos siguientes sirven para lanzar cada parte por separado.
 
 Comprobar la sintaxis de todo el Lua del repositorio sin cargar la configuración:
 
