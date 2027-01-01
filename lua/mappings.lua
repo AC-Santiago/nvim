@@ -260,7 +260,6 @@ local toggle = Snacks.toggle
 toggle.option("spell", { name = "ortografía" }):map("<leader>us")
 toggle.option("wrap", { name = "ajuste de línea" }):map("<leader>uw")
 toggle.option("conceallevel", { off = 0, on = 2, name = "ocultamiento" }):map("<leader>uc")
-toggle.option("background", { off = "light", on = "dark", name = "fondo oscuro" }):map("<leader>ub")
 toggle.diagnostics({ name = "diagnósticos" }):map("<leader>ud")
 toggle.treesitter({ name = "treesitter" }):map("<leader>uT")
 toggle.indent():map("<leader>ug")
