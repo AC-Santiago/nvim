@@ -17,7 +17,7 @@ Al cargar Mason por primera vez, con `:Mason` o `:LanguageToolsInstall`, se crea
    :lua require('utils.lang_loader').manual_cleanup()
    ```
 
-   Si `sql` estaba habilitado en la línea base, pueden aparecer `sql-formatter` y `sqlls` cuando estén instalados y ningún perfil activo los use. La confirmación muestra cada candidato una vez. Elige **Yes** para desinstalar, incluso si aparece un solo paquete. **No** es la opción predeterminada y **Esc** también cancela.
+   Si `sql` estaba habilitado en la línea base, pueden aparecer `sql-formatter` y `sqlls` cuando estén instalados y ningún perfil activo los use. La confirmación muestra cada candidato una vez. Elige **Sí** para desinstalar, incluso si aparece un solo paquete. **No** es la opción predeterminada y **Esc** también cancela.
 
 4. Revisa el resultado de cada paquete en `:messages`. Si falla una desinstalación, consulta `:MasonLog` y vuelve a ejecutar la limpieza. Los paquetes ya desinstalados quedan fuera del reintento.
 5. Cuando quieras adoptar los perfiles activos como nueva línea base, ejecuta el comando siguiente. Este actualiza el archivo de estado y conserva los paquetes instalados.
@@ -44,4 +44,4 @@ require("utils.mason_cleanup").setup({
 - Si el archivo es ilegible o inválido, la limpieza se detiene. Restaura una copia válida o ejecuta `update_language_state()` para adoptar los perfiles actuales.
 - Si desaparece la declaración de un perfil anterior, la limpieza muestra su nombre y conserva los paquetes instalados. Recupera la declaración para revisar sus herramientas o, tras revisar el inventario, adopta la configuración actual con `update_language_state()`.
 
-Para reinstalar herramientas declaradas y habilitadas, usa `:LanguageToolsInstall`. Para revertir una migración del perfil, restaura la configuración, el lockfile `nvim-pack-lock.json`, los checkouts de plugins, los paquetes y enlaces de Mason, los parsers y la línea base de ese mismo perfil como un conjunto. [Actualización y reversión](./CIERRE_MODERNIZACION.md#actualización-y-reversión)
+Para reinstalar herramientas declaradas y habilitadas, usa `:LanguageToolsInstall`. Para revertir una migración del perfil, restaura la configuración, el lockfile `nvim-pack-lock.json`, los checkouts de plugins, los paquetes y enlaces de Mason, los parsers y la línea base de ese mismo perfil como un conjunto. Restaurar solo una parte deja el perfil inconsistente.

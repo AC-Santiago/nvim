@@ -44,7 +44,7 @@ local function file(buffer)
         local filetype = vim.bo[buffer].filetype
         name = filetype ~= "" and filetype or "Sin nombre"
     end
-    local icon, group = require("mini.icons").get("file", name)
+    local icon, group = require("ui.icon")("file", name)
     local modified = vim.bo[buffer].modified and " ●" or ""
     return ("  %%$%s$%s%%* %s%s%%r"):format(group, icon, escape(name), modified)
 end

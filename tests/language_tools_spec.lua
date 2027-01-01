@@ -59,7 +59,7 @@ vim.env.PATH = project .. ":" .. trusted .. ":" .. path
 local override = { id = bin, bin = bin, executable = good }
 local implicit = { id = bin, bin = bin }
 local command, reason = tools.command(implicit, project)
-assert(not command and reason:find("workspace", 1, true))
+assert(not command and reason:find("dentro del proyecto", 1, true))
 assert(tools.command(override, project) == good)
 override.executable = "relative"
 assert(not tools.command(override, project))

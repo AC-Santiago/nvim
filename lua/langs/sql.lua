@@ -29,9 +29,9 @@ return {
             deps = { "vim-dadbod", "vim-dadbod-completion" },
             cmd = { "DBUI", "DBUIToggle", "DBUIAddConnection", "DBUIFindBuffer" },
             keys = {
-                { "<leader>du", "<cmd>DBUI<cr>", desc = "Database UI" },
-                { "<C-Enter>", "<cmd>DB < %<CR>", desc = "Runs SQL in current buffer" },
-                { "<C-Enter>", ":DB<CR>", mode = "v", desc = "Runs SQL in visual selection" },
+                { "<leader>du", "<cmd>DBUI<cr>", desc = "Abrir la interfaz de bases de datos" },
+                { "<C-Enter>", "<cmd>DB < %<CR>", desc = "Ejecutar el archivo SQL" },
+                { "<C-Enter>", ":DB<CR>", mode = "v", desc = "Ejecutar la selección SQL" },
             },
         },
     },

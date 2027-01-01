@@ -25,7 +25,7 @@ local function run(bufnr, record)
     local lint = require("lint")
     local native = lint.linters[record.id]
     if not native then
-        vim.notify_once("Unknown nvim-lint definition: " .. record.id, vim.log.levels.WARN)
+        vim.notify_once("nvim-lint no conoce el linter " .. record.id, vim.log.levels.WARN)
         return
     end
     if type(native) == "function" then
@@ -40,7 +40,10 @@ local function run(bufnr, record)
     local command, reason, status, node_entry = tools.command(record, cwd)
     if not command then
         if status ~= "missing" then
-            vim.notify_once(record.id .. " lint: " .. reason .. ". Check :LanguageToolsInstall.", vim.log.levels.WARN)
+            vim.notify_once(
+                ("Linter %s: %s. Revisa :LanguageToolsInstall."):format(record.id, reason),
+                vim.log.levels.WARN
+            )
         end
         return
     end

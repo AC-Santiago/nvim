@@ -17,6 +17,16 @@ local function list(value)
     return type(value) == "table" and value or { value }
 end
 
+---Avisa del fallo y sigue: un plugin roto no debe dejar el editor sin el resto.
+---Con nivel ERROR, el aviso interrumpiría el `:edit` que cargó el plugin.
+local function try(name, action, ...)
+    local ok, result = pcall(action, ...)
+    if not ok then
+        vim.notify(("No se pudo cargar %s: %s"):format(name, result), vim.log.levels.WARN)
+    end
+    return ok, result
+end
+
 ---Sin efecto si ya está cargado o si `cond` lo descartó.
 function M.load(name)
     local plugin = M.plugins[name]
@@ -30,9 +40,13 @@ function M.load(name)
     for _, dependency in ipairs(plugin.deps or {}) do
         M.load(dependency)
     end
-    vim.cmd.packadd({ name, bang = vim.v.vim_did_init == 0 })
-    if plugin.config then
-        plugin.config()
+    local found = try(name, function()
+        -- Después del arranque, `packadd` no avisa si el plugin falta.
+        assert(vim.fn.globpath(vim.o.packpath, "pack/*/opt/" .. name) ~= "", "no está instalado")
+        vim.cmd.packadd({ name, bang = vim.v.vim_did_init == 0 })
+    end)
+    if found and plugin.config then
+        try(name, plugin.config)
     end
 end
 
@@ -101,7 +115,13 @@ function M.add(specs)
             end
         end,
     })
-    vim.pack.add(sources, { confirm = false, load = function() end })
+    local lockfile = vim.fs.joinpath(vim.fn.stdpath("config"), "nvim-pack-lock.json")
+    local pinned = vim.uv.fs_stat(lockfile) and vim.fn.readblob(lockfile)
+    -- Sin red falla por los que falten, pero los instalados se pueden cargar.
+    if not try("plugins", vim.pack.add, sources, { confirm = false, load = function() end }) and pinned then
+        -- vim.pack olvida la revisión de lo que no pudo descargar y después instalaría la última.
+        vim.fn.writefile(pinned, lockfile)
+    end
 
     for name, spec in pairs(M.plugins) do
         for _, event in ipairs(list(spec.event)) do
@@ -118,7 +138,14 @@ function M.add(specs)
 end
 
 function M.setup()
-    local specs = require("configs.languages").plugins()
+    local specs = {}
+    local function collect(name, read)
+        local ok, found = try(name, read)
+        vim.list_extend(specs, ok and found or {})
+    end
+    collect("configs.languages", function()
+        return require("configs.languages").plugins()
+    end)
     local directory = vim.fs.joinpath(vim.fn.stdpath("config"), "lua", "plugins")
     local files = vim.iter(vim.fs.dir(directory))
         :map(function(file)
@@ -127,7 +154,9 @@ function M.setup()
         :totable()
     table.sort(files)
     for _, file in ipairs(files) do
-        vim.list_extend(specs, require("plugins." .. file))
+        collect("plugins." .. file, function()
+            return require("plugins." .. file)
+        end)
     end
     M.add(specs)
 end

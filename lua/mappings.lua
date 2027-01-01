@@ -234,6 +234,9 @@ for key, terminal in pairs({
 end
 map("t", "<C-x>", [[<C-\><C-n>]], { desc = "Salir del modo terminal" })
 
+map("n", "<leader>qs", function()
+    require("utils.session").restore()
+end, { desc = "Recuperar la sesión de la carpeta" })
 map("n", "<leader>z", function()
     Snacks.zen()
 end, { desc = "Modo zen" })
@@ -256,15 +259,6 @@ for lhs, step in pairs({ ["]]"] = 1, ["[["] = -1 }) do
     end, { desc = step > 0 and "Referencia siguiente" or "Referencia anterior" })
 end
 
-local toggle = Snacks.toggle
-toggle.option("spell", { name = "ortografía" }):map("<leader>us")
-toggle.option("wrap", { name = "ajuste de línea" }):map("<leader>uw")
-toggle.option("conceallevel", { off = 0, on = 2, name = "ocultamiento" }):map("<leader>uc")
-toggle.diagnostics({ name = "diagnósticos" }):map("<leader>ud")
-toggle.treesitter({ name = "treesitter" }):map("<leader>uT")
-toggle.indent():map("<leader>ug")
-toggle.dim():map("<leader>uD")
-
 map("n", "<leader>wK", "<cmd>WhichKey<CR>", { desc = "Mostrar todos los atajos" })
 map("n", "<leader>wk", function()
     vim.cmd("WhichKey " .. vim.fn.input("WhichKey: "))
@@ -284,14 +278,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
             { "gD", lsp.declaration, "Ir a la declaración" },
             { "gr", lsp.references, "Referencias" },
             { "gi", lsp.implementation, "Implementaciones" },
-            { "gai", Snacks.picker.lsp_incoming_calls, "Llamadas entrantes" },
-            { "gao", Snacks.picker.lsp_outgoing_calls, "Llamadas salientes" },
+            { "gai", "<cmd>lua Snacks.picker.lsp_incoming_calls()<CR>", "Llamadas entrantes" },
+            { "gao", "<cmd>lua Snacks.picker.lsp_outgoing_calls()<CR>", "Llamadas salientes" },
             { "<leader>D", lsp.type_definition, "Definición del tipo" },
             { "<leader>ra", lsp.rename, "Renombrar símbolo" },
             { "<leader>ca", lsp.code_action, "Acciones de código", mode = { "n", "x" } },
             { "<leader>sh", lsp.signature_help, "Ayuda de firma" },
-            { "<leader>ss", Snacks.picker.lsp_symbols, "Símbolos del archivo" },
-            { "<leader>sS", Snacks.picker.lsp_workspace_symbols, "Símbolos del proyecto" },
+            { "<leader>ss", "<cmd>lua Snacks.picker.lsp_symbols()<CR>", "Símbolos del archivo" },
+            { "<leader>sS", "<cmd>lua Snacks.picker.lsp_workspace_symbols()<CR>", "Símbolos del proyecto" },
             { "<leader>ih", toggle_inlay_hints, "Alternar pistas de tipos" },
             { "<leader>wa", lsp.add_workspace_folder, "Agregar carpeta al proyecto" },
             { "<leader>wr", lsp.remove_workspace_folder, "Quitar carpeta del proyecto" },
@@ -301,3 +295,24 @@ vim.api.nvim_create_autocmd("LspAttach", {
         end
     end,
 })
+
+-- Al final: necesita Snacks ya cargado, y sin él no se pierde ningún otro atajo.
+local toggle = Snacks.toggle
+toggle.option("spell", { name = "ortografía" }):map("<leader>us")
+toggle.option("wrap", { name = "ajuste de línea" }):map("<leader>uw")
+toggle.option("conceallevel", { off = 0, on = 2, name = "ocultamiento" }):map("<leader>uc")
+toggle
+    .new({
+        name = "formato al guardar",
+        get = function()
+            return vim.g.format_on_save ~= false
+        end,
+        set = function(state)
+            vim.g.format_on_save = state
+        end,
+    })
+    :map("<leader>uf")
+toggle.diagnostics({ name = "diagnósticos" }):map("<leader>ud")
+toggle.treesitter({ name = "treesitter" }):map("<leader>uT")
+toggle.indent():map("<leader>ug")
+toggle.dim():map("<leader>uD")

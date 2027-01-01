@@ -230,13 +230,13 @@ vim.cmd.LanguageToolsInstall()
 wait_for(function()
     return refreshed == 1
 end)
-assert(report:find("external", 1, true) and refreshes == 3 and not web_install)
+assert(report:find("externa", 1, true) and refreshes == 3 and not web_install)
 phase = "unavailable"
 vim.cmd.LanguageToolsInstall()
 wait_for(function()
     return refreshed == 2
 end)
-assert(report:find("unavailable", 1, true) and refreshes == 3 and not web_install)
+assert(report:find("no disponible", 1, true) and refreshes == 3 and not web_install)
 phase = "missing"
 vim.cmd.LanguageToolsInstall()
 wait_for(function()
@@ -248,7 +248,7 @@ web_install(true)
 wait_for(function()
     return refreshed == 3
 end)
-assert(report == "prettier: installed" and refreshes == 4)
+assert(report == "prettier: instalada" and refreshes == 4)
 assert(#parser_installs == 0, "installed parsers must not be rebuilt")
 
 vim.api.nvim_set_current_buf(invoking)
@@ -263,12 +263,12 @@ vim.cmd.LanguageToolsInstall()
 wait_for(function()
     return refreshed == 5
 end)
-assert(#parser_installs == 1 and report:find("tree-sitter: external", 1, true) and report:find("python, rust", 1, true))
+assert(#parser_installs == 1 and report:find("tree-sitter: externa", 1, true) and report:find("python, rust", 1, true))
 prebuilt.available = true
 vim.cmd.LanguageToolsInstall()
 wait_for(function()
     return refreshed == 6
 end)
-assert(vim.deep_equal(prebuilt.requested, missing_parsers) and report:find("build rust.", 1, true))
+assert(vim.deep_equal(prebuilt.requested, missing_parsers) and report:find("compilar rust.", 1, true))
 vim.fn.delete(root, "rf")
 print("Explicit provisioning, shared packages, exclusions and retry checks passed.")

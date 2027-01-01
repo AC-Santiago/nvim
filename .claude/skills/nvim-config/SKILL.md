@@ -28,6 +28,7 @@ Si Neovim o un plugin instalado ya lo resuelve, no agregues otro plugin.
 | Atajo global o de LSP | `lua/mappings.lua` | `KEYBINDINGS.md` |
 | Atajo que carga un plugin | `keys` de su especificación | `KEYBINDINGS.md` |
 | Opción del editor | `lua/options.lua` | |
+| Programa externo que hace falta | `lua/configs/health.lua` | «Requisitos» de `README.md` |
 | Color o dibujo | `lua/themes/<tema>.lua`; los grupos, en `lua/themes/highlights.lua` | Comprueba `toby` y `halo` |
 | Tablero, barra o pestañas | `lua/ui/` | |
 

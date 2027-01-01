@@ -29,7 +29,7 @@ function M.probe(record, workspace, retry, callback)
     local function finish(failure)
         probe.status = failure and "failed" or "ready"
         if failure then
-            probe.message = ("Typstyle --version failed for %s (%s). Repair or set an absolute x64 executable override, then run :LanguageToolsInstall."):format(
+            probe.message = ("%s no responde a --version (%s). Instala el Typstyle x64 oficial y ejecuta :LanguageToolsInstall."):format(
                 path,
                 failure
             )
@@ -49,7 +49,7 @@ function M.probe(record, workspace, retry, callback)
         { path, "--version" },
         { timeout = 5000, text = true },
         vim.schedule_wrap(function(result)
-            finish(result.code ~= 0 and ("exit %d"):format(result.code) or nil)
+            finish(result.code ~= 0 and ("código %d"):format(result.code) or nil)
         end)
     )
     if not ok then

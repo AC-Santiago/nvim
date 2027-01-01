@@ -19,7 +19,7 @@ end
 local function count_ruff(result)
     local items = decode(result.stdout)
     if not vim.islist(items) or not result.stdout:match("^%s*%[") then
-        return nil, "invalid JSON diagnostics"
+        return nil, "los diagnósticos no son JSON válido"
     end
     for _, item in ipairs(items) do
         if
@@ -29,7 +29,7 @@ local function count_ruff(result)
             or not valid_position(item.location)
             or not valid_position(item.end_location)
         then
-            return nil, "invalid JSON diagnostics"
+            return nil, "los diagnósticos no son JSON válido"
         end
     end
     return #items
@@ -39,7 +39,7 @@ local function count_oxlint(result)
     local decoded = decode(result.stdout)
     local items = type(decoded) == "table" and decoded.diagnostics
     if not vim.islist(items) or (result.code == 0) ~= (#items == 0) then
-        return nil, "unexpected JSON diagnostics or exit code"
+        return nil, "los diagnósticos no concuerdan con el código de salida"
     end
     for _, item in ipairs(items) do
         local label = type(item) == "table" and type(item.labels) == "table" and item.labels[1]
@@ -53,7 +53,7 @@ local function count_oxlint(result)
             or not integer_at_least(span.column, 1)
             or not integer_at_least(span.length, 0)
         then
-            return nil, "invalid JSON diagnostic"
+            return nil, "hay un diagnóstico mal formado"
         end
     end
     return #items
@@ -70,7 +70,7 @@ end
 
 local function diagnostics(id, parser, result)
     if result.signal ~= 0 or (result.code ~= 0 and result.code ~= 1) then
-        return nil, ("exit %d, signal %d: %s"):format(result.code, result.signal, vim.trim(result.stderr or ""))
+        return nil, ("código %d, señal %d: %s"):format(result.code, result.signal, vim.trim(result.stderr or ""))
     end
     local count, reason = linters[id].count(result)
     if not count then
@@ -78,7 +78,7 @@ local function diagnostics(id, parser, result)
     end
     local parsed, items = pcall(parser, result.stdout)
     if not parsed or type(items) ~= "table" or #items ~= count then
-        return nil, "could not parse diagnostics"
+        return nil, "no se pudieron interpretar los diagnósticos"
     end
     return items
 end
@@ -107,7 +107,7 @@ function M.run(id, bufnr, cwd, linter, node_entry)
     vim.b[bufnr][variable] = request
 
     local function report(reason)
-        local message = ("%s (%s): %s. Check :LanguageToolsInstall."):format(linters[id].label, linter.cmd, reason)
+        local message = ("%s (%s): %s. Revisa :LanguageToolsInstall."):format(linters[id].label, linter.cmd, reason)
         vim.notify(message, vim.log.levels.WARN)
     end
 

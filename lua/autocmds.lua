@@ -21,3 +21,21 @@ autocmd("LspAttach", {
         end
     end,
 })
+
+autocmd("BufReadPost", {
+    desc = "Volver a la última posición del archivo",
+    callback = function(event)
+        -- Los mensajes de commit y los rebase siempre empiezan arriba.
+        if not vim.wo.diff and not event.match:find("[/\\]%.git[/\\]") then
+            pcall(vim.cmd.normal, { 'g`"', bang = true })
+        end
+    end,
+})
+
+autocmd("UIEnter", {
+    desc = "Guardar la sesión de la carpeta al salir, salvo en modo headless",
+    once = true,
+    callback = function()
+        autocmd("VimLeavePre", { callback = require("utils.session").save })
+    end,
+})

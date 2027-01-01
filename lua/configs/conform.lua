@@ -30,10 +30,7 @@ local function command(record, config, ctx, original)
     if not path then
         if reason and status ~= "failed" then
             vim.notify_once(
-                ("%s unavailable: %s. Run :LanguageToolsInstall or set a trusted absolute executable override."):format(
-                    record.id,
-                    reason
-                ),
+                ("Formateador %s: %s. Revisa :LanguageToolsInstall."):format(record.id, reason),
                 vim.log.levels.WARN
             )
         end
@@ -46,10 +43,7 @@ local function command(record, config, ctx, original)
         args = args(config, ctx)
     end
     if args ~= nil and not vim.islist(args) then
-        vim.notify_once(
-            record.id .. " requires a list of formatter arguments for direct execution.",
-            vim.log.levels.WARN
-        )
+        vim.notify_once("Formateador " .. record.id .. ": los argumentos deben ser una lista.", vim.log.levels.WARN)
         return unavailable(config)
     end
     if node_entry then
@@ -107,10 +101,11 @@ end
 
 function M.setup()
     conform.setup({
-        format_on_save = {
-            timeout_ms = 500,
-            lsp_format = "fallback",
-        },
+        format_on_save = function()
+            if vim.g.format_on_save ~= false then
+                return { timeout_ms = 500, lsp_format = "fallback" }
+            end
+        end,
     })
     M.refresh()
     if vim.fn.has("win32") == 1 then

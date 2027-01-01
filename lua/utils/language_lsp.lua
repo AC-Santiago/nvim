@@ -32,7 +32,7 @@ local function activate(id, entry)
     local config = vim.tbl_deep_extend("force", {}, defaults[id], record.options)
     local cmd = config.cmd
     if type(cmd) ~= "table" then
-        vim.notify_once("Language tools: configure the native arguments for " .. id, vim.log.levels.WARN)
+        vim.notify_once("LSP " .. id .. ": declara el comando como lista en `options.cmd`.", vim.log.levels.WARN)
         return
     end
 
@@ -86,7 +86,7 @@ function M.refresh()
     for _, id in ipairs(vim.fn.sort(vim.tbl_keys(servers))) do
         local entry = servers[id]
         if entry.conflict then
-            vim.notify_once("Language tools: conflicting LSP declarations for " .. id, vim.log.levels.ERROR)
+            vim.notify_once("LSP " .. id .. ": hay perfiles con declaraciones distintas.", vim.log.levels.ERROR)
         else
             activate(id, entry)
         end
