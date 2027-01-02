@@ -11,16 +11,15 @@ autocmd("BufDelete", {
     end),
 })
 
-autocmd("LspAttach", {
-    desc = "Dejar definiciones y referencias de Markdown a markdown-oxide",
-    callback = function(event)
-        local client = vim.lsp.get_client_by_id(event.data.client_id)
-        if client and client.name == "obsidian-ls" then
-            client.server_capabilities.definitionProvider = false
-            client.server_capabilities.referencesProvider = false
-        end
-    end,
-})
+for event, action in pairs({ BufReadCmd = "read", BufWriteCmd = "write" }) do
+    autocmd(event, {
+        desc = "Abrir y guardar las notas de un servidor de ZenNotes",
+        pattern = "zennotes://*",
+        callback = function(args)
+            require("zennotes.remote")[action](args.buf)
+        end,
+    })
+end
 
 autocmd("BufReadPost", {
     desc = "Volver a la última posición del archivo",

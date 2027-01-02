@@ -50,7 +50,7 @@ return {
                     { "<leader>a", group = "IA", mode = { "n", "x" } },
                     { "<leader>f", group = "Buscar" },
                     { "<leader>g", group = "Git", mode = { "n", "x" } },
-                    { "<leader>o", group = "Obsidian" },
+                    { "<leader>o", group = "ZenNotes", mode = { "n", "x" } },
                     { "<leader>s", group = "Búsqueda", mode = { "n", "x" } },
                     { "<leader>u", group = "Alternar" },
                 },

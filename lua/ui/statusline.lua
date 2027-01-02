@@ -46,7 +46,8 @@ local function file(buffer)
     end
     local icon, group = require("ui.icon")("file", name)
     local modified = vim.bo[buffer].modified and " ●" or ""
-    return ("  %%$%s$%s%%* %s%s%%r"):format(group, icon, escape(name), modified)
+    local remote = vim.startswith(path, "zennotes://") and " \u{f0c2}" or ""
+    return ("  %%$%s$%s%%* %s%s%s%%r"):format(group, icon, escape(name), remote, modified)
 end
 
 local function git(buffer)
