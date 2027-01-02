@@ -21,8 +21,8 @@ anteriores viven en el historial de git, no en el árbol de trabajo.
 4. `pack`: instala los plugins que falten, carga los de inicio y registra los diferidos.
 5. `ui`: mensajes, tema, barra de estado y pestañas.
 6. `autocmds`: vuelve al tablero al cerrar el último búfer, abre cada archivo en la última
-   posición, guarda la [sesión](#sesiones) al salir y deja las definiciones y referencias de
-   Markdown a `markdown-oxide` en lugar de `obsidian-ls`.
+   posición, guarda la [sesión](#sesiones) al salir y abre las
+   [notas de un servidor de ZenNotes](#notas-de-zennotes).
 7. `mappings`: atajos globales y los que se crean en `LspAttach`.
 
 Los pasos 3 a 7 están aislados: si uno falla, se avisa y los demás arrancan igual, para poder
@@ -43,7 +43,8 @@ La opción `clipboard` es `unnamedplus`: copiar y pegar usan el portapapeles del
 
 `lua/utils/session.lua` guarda con `:mksession` una sesión por carpeta de trabajo en
 `stdpath("state")/sessions`. Lo hace al salir si hay algún archivo abierto y Neovim se abrió sin
-archivos como argumento. Las terminales y los paneles laterales no se guardan.
+archivos como argumento. Las terminales y los paneles laterales no se guardan. Las notas de un
+servidor de ZenNotes vuelven a la lista de búferes, pero no a su ventana.
 
 ### Carga de plugins
 
@@ -103,9 +104,10 @@ La depuración de Python usa la misma función.
 | `lua/pack.lua`, `nvim-pack-lock.json` | Carga de plugins y revisiones fijadas. |
 | `lua/plugins/` | Especificaciones de los plugins generales, por área. |
 | `lua/langs/<lenguaje>.lua` | Todo lo de un lenguaje: tipos de archivo, parsers, herramientas y plugins. |
-| `lua/configs/` | Lenguajes activos (`languages`), ajustes de `lsp`, `lint`, `conform`, `treesitter`, `obsidian` y `rustaceanvim`, y `:checkhealth configs` (`health`). |
+| `lua/configs/` | Lenguajes activos (`languages`), ajustes de `lsp`, `lint`, `conform`, `treesitter` y `rustaceanvim`, y `:checkhealth configs` (`health`). |
 | `lua/configs/dap/` | Interfaz de depuración y adaptadores por lenguaje. |
 | `lua/utils/` | Registro de lenguajes, resolución de ejecutables, instalación, LSP, intérprete de Python, limpieza de Mason, sesiones, CLI de IA y consola de Windows. |
+| `lua/zennotes/` | [Notas de ZenNotes](#notas-de-zennotes), locales o de un servidor. |
 | `lua/ui/` | Inicio de la interfaz, tablero, barra de estado y pestañas. |
 | `colors/`, `lua/themes/` | Temas `toby` y `halo`: paleta, dibujos, iconos y grupos de resaltado. |
 | `lua/profiles/` | Perfil `nvim-docs`. |
@@ -290,8 +292,6 @@ declaran y cuándo se cargan.
 | `lua/plugins/dap.lua` | nvim-dap, nvim-dap-ui, nvim-dap-virtual-text, nvim-nio | Con los comandos o atajos de depuración. |
 | `lua/langs/*.lua` | Los de cada lenguaje | Solo con el perfil activo, según su especificación. |
 
-obsidian.nvim se descarta si la carpeta de la bóveda no existe.
-
 ### Autocompletado
 
 blink.cmp usa las fuentes LSP, rutas, snippets, búfer y ortografía. Con SQL activo suma
@@ -309,6 +309,27 @@ sugerida, el texto de Copilot y la opción del menú. Esa cadena está en `lua/m
 - `lua/utils/herdr.lua` consulta los paneles con `herdr pane list` y `hc ls`. Con `herdr` solo
   pulsa Enter si reconoce la IA. `hc send` siempre lo pulsa, así que las consolas de herdr-core
   se omiten: el mensaje se ejecutaría como un comando.
+
+### Notas de ZenNotes
+
+`lua/zennotes/` no usa ningún plugin. Todo pasa por `zn --json`, el programa de terminal de
+ZenNotes, que responde igual para una carpeta y para un servidor, y guarda él las claves.
+
+- `cli.lua` ejecuta `zn`. Sabe a qué vault pertenece un búfer por el principio de su nombre: la
+  carpeta del vault o `zennotes://servidor/`.
+- `init.lua` tiene las acciones de los atajos. Crea cada nota en dos pasos, `zn create` y
+  `zn write`, porque `zn create --body` pone el título delante del frontmatter y lo rompe.
+- `template.lua` rellena las variables de las plantillas con las mismas reglas que la app.
+- `remote.lua` abre y guarda las notas de un servidor con `BufReadCmd` y `BufWriteCmd`. Si la nota
+  cambió en el servidor después de abrirla, no la guarda y avisa; `:write!` la reemplaza.
+  markdown-oxide solo trabaja con archivos, así que en estas notas un servidor LSP escrito en Lua
+  completa `[[` y resuelve `gd`.
+
+Límites de `zn`: no sube imágenes, así que `<leader>op` avisa en las notas de un servidor, y no da
+los ajustes del vault, así que las diarias van siempre a `daily/AAAA-MM-DD.md`.
+
+Al renombrar una nota local, `zn` cambia también su título `#` si la app tiene activado `Sync title
+heading on rename`. En las notas de un servidor no lo toca.
 
 ### Fuente ortográfica de Blink
 

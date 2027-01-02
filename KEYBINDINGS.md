@@ -232,27 +232,32 @@ No disponible en Windows.
 
 En la consola, `.` completa los comandos; las expresiones de la sesión se eligen con `<C-n>` y `<C-p>`.
 
-## Notas (Obsidian)
+## Notas (ZenNotes)
 
-Disponibles si existe la bóveda (`OBSIDIAN_VAULT_PATH`).
+Necesitan `zn`. [Cómo añadir un vault o un servidor](README.md#notas-de-zennotes)
 
 | Atajo | Modo | Descripción |
 | --- | --- | --- |
+| `<leader>ov` | Normal | Elegir el vault: local o servidor |
 | `<leader>on` | Normal | Nota nueva |
 | `<leader>oo` | Normal | Abrir en la aplicación |
-| `<leader>os` | Normal | Buscar notas |
+| `<leader>os` | Normal | Buscar en el texto de las notas |
 | `<leader>oq` | Normal | Cambiar de nota |
 | `<leader>ot` `<leader>oy` `<leader>om` | Normal | Nota de hoy, de ayer o de mañana |
 | `<leader>ob` | Normal | Notas que enlazan a esta |
 | `<leader>ol` | Normal | Enlaces de la nota |
 | `<leader>og` | Normal | Buscar por etiqueta |
-| `<leader>oc` | Normal | Alternar la casilla |
-| `<leader>op` | Normal | Pegar una imagen en la bóveda |
+| `<leader>oc` | Normal | Cambiar el estado de la casilla |
+| `<leader>op` | Normal | Pegar una imagen, solo en un vault local |
 | `<leader>oT` | Normal | Insertar una plantilla |
 | `<leader>or` | Normal | Renombrar la nota |
 | `<leader>oe` | Visual | Extraer a una nota nueva |
 | `<leader>ok` | Visual | Enlazar a una nota |
 | `<leader>oK` | Visual | Enlazar a una nota nueva |
+
+Nota nueva, buscar, cambiar de nota, diarias y etiquetas usan el vault elegido. El resto, el de la nota abierta. La casilla pasa por los cinco estados de ZenNotes: abierta, en curso, hecha, cancelada y pasada a otra nota.
+
+En una nota, `[[` completa los títulos y `gd` abre el enlace bajo el cursor.
 
 ## Bases de datos
 

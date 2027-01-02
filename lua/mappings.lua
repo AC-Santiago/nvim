@@ -259,6 +259,32 @@ for lhs, step in pairs({ ["]]"] = 1, ["[["] = -1 }) do
     end, { desc = step > 0 and "Referencia siguiente" or "Referencia anterior" })
 end
 
+for _, item in ipairs({
+    { "v", "choose", "Elegir vault: local o servidor" },
+    { "n", "new", "Nota nueva" },
+    { "o", "open_app", "Abrir en la aplicación" },
+    { "s", "search", "Buscar en las notas" },
+    { "q", "switch", "Cambiar de nota" },
+    { "t", "daily", "Nota de hoy", 0 },
+    { "y", "daily", "Nota de ayer", -1 },
+    { "m", "daily", "Nota de mañana", 1 },
+    { "b", "backlinks", "Notas que enlazan a esta" },
+    { "l", "links", "Enlaces de la nota" },
+    { "g", "tags", "Buscar por etiqueta" },
+    { "c", "toggle_checkbox", "Alternar casilla" },
+    { "p", "paste_image", "Pegar imagen" },
+    { "T", "insert_template", "Insertar plantilla" },
+    { "r", "rename", "Renombrar nota" },
+    { "e", "extract", "Extraer a una nota nueva", mode = "x" },
+    { "k", "link", "Enlazar a una nota", mode = "x" },
+    { "K", "link_new", "Enlazar a una nota nueva", mode = "x" },
+}) do
+    local key, action, desc, argument = unpack(item, 1, 4)
+    map(item.mode or "n", "<leader>o" .. key, function()
+        require("zennotes")[action](argument)
+    end, { desc = "ZenNotes: " .. desc })
+end
+
 map("n", "<leader>wK", "<cmd>WhichKey<CR>", { desc = "Mostrar todos los atajos" })
 map("n", "<leader>wk", function()
     vim.cmd("WhichKey " .. vim.fn.input("WhichKey: "))

@@ -44,7 +44,7 @@ vim.cmd.source("after/ftplugin/rust.lua")
 vim.keymap.set = set
 assert(#repeated == 0, "Atajos definidos dos veces: " .. vim.inspect(repeated))
 
--- Los plugins descartados aquí (SQL, Obsidian sin bóveda, Windows) también declaran atajos.
+-- Los plugins descartados aquí (SQL, Windows) también declaran atajos.
 local specs = {}
 for _, profile in pairs(require("configs.languages").configs) do
     vim.list_extend(specs, profile.plugins or {})

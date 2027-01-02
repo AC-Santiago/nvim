@@ -56,6 +56,7 @@ local function optional()
     program({ "lazygit" }, "abre Git con <leader>lg", health.info)
     program({ "node" }, "necesario para Copilot y las herramientas web", health.info)
     program({ "gh" }, "busca issues y pull requests", health.info)
+    program({ "zn" }, "abre y crea notas de ZenNotes", health.info)
     if not windows then
         program({ "magick", "convert" }, "muestra imágenes que no sean PNG", health.info)
     end

@@ -1,5 +1,3 @@
-local obsidian = require("configs.obsidian")
-
 return {
     filetypes = { "markdown" },
     parsers = { "markdown", "markdown_inline" },
@@ -39,15 +37,6 @@ return {
                     end,
                 })
             end,
-        },
-        {
-            "obsidian-nvim/obsidian.nvim",
-            cond = vim.fn.isdirectory(obsidian.vault) == 1,
-            version = vim.version.range("*"),
-            event = "FileType markdown",
-            cmd = "Obsidian",
-            keys = obsidian.keys,
-            config = obsidian.setup,
         },
     },
 }

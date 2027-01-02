@@ -30,6 +30,7 @@ Opcionales:
 - lazygit, para abrirlo dentro del editor.
 - Node.js y npm, para Copilot y las herramientas web.
 - `gh`, para buscar issues y pull requests.
+- `zn`, para las [notas de ZenNotes](#notas-de-zennotes).
 - Una terminal con el protocolo gráfico de Kitty (kitty, Ghostty o WezTerm), para ver la foto y las imágenes.
 - ImageMagick, para mostrar imágenes que no sean PNG.
 
@@ -96,13 +97,18 @@ Los comandos se guardan en `ai_cli.json`, en la carpeta de datos de Neovim (`:ec
 
 `<leader>ah` envía un mensaje con la ruta del archivo, o de las líneas elegidas, a una IA que ya esté abierta en [herdr](https://herdr.dev) o herdr-core. Si herdr no reconoce el programa del panel, solo escribe el mensaje y tú pulsas Enter.
 
-### Notas de Obsidian
+### Notas de ZenNotes
 
-La integración se carga si existe la carpeta de la bóveda. Por defecto es `~/Escritorio/Notas/ZenVault`. Para usar otra:
+Los atajos que empiezan por `<leader>o` crean, buscan y enlazan notas de [ZenNotes](https://github.com/ZenNotes/zennotes), con las plantillas de la carpeta `templates` del vault. El vault puede ser una carpeta de este equipo o un servidor propio.
+
+Necesitan `zn`, que se instala desde la app de ZenNotes, en Settings → CLI. `zn` guarda la lista de vaults y las claves. Para añadir uno:
 
 ```bash
-export OBSIDIAN_VAULT_PATH=~/ruta/a/tu/boveda
+zn vault add ~/ruta/a/tu/vault
+zn connect https://tu-servidor
 ```
+
+Si hay más de uno, Neovim pregunta la primera vez cuál usar y lo recuerda. `<leader>ov` lo cambia. Las notas del servidor se abren y se guardan como cualquier archivo, y la barra de estado las marca con una nube.
 
 ## Plugins
 
@@ -130,7 +136,7 @@ Estos se cargan solo con su lenguaje activo:
 | Python | [uv.nvim](https://github.com/benomahony/uv.nvim) |
 | Rust | [rustaceanvim](https://github.com/mrcjkb/rustaceanvim), [crates.nvim](https://github.com/saecki/crates.nvim) |
 | Typst | [typst-preview.nvim](https://github.com/chomosuke/typst-preview.nvim) |
-| Markdown | [markview.nvim](https://github.com/OXY2DEV/markview.nvim), [obsidian.nvim](https://github.com/obsidian-nvim/obsidian.nvim) |
+| Markdown | [markview.nvim](https://github.com/OXY2DEV/markview.nvim) |
 | HTML | [live-preview.nvim](https://github.com/brianhuster/live-preview.nvim) |
 | SQL | [vim-dadbod](https://github.com/tpope/vim-dadbod), [su interfaz](https://github.com/kristijanhusak/vim-dadbod-ui) y [su autocompletado](https://github.com/kristijanhusak/vim-dadbod-completion) |
 
